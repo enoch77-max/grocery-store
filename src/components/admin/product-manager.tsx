@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSession } from "@/components/session-provider";
 import { formatMoney } from "@/lib/format";
 import { ProductEditor, type AdminProduct } from "@/features/admin/components/product-editor";
 import { NewProductSheet } from "@/features/admin/components/new-product-sheet";
 
 
 export function ProductManager({ initialProducts }: { initialProducts: AdminProduct[] }) {
+  const { authFetch } = useSession();
   const [items, setItems] = useState(initialProducts);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<AdminProduct | null>(null);
@@ -26,9 +28,8 @@ export function ProductManager({ initialProducts }: { initialProducts: AdminProd
     setBusy(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/products", {
+      const response = await authFetch("/api/admin/products", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
       const data = (await response.json()) as {
@@ -54,9 +55,8 @@ export function ProductManager({ initialProducts }: { initialProducts: AdminProd
     setBusy(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/products", {
+      const response = await authFetch("/api/admin/products", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = (await response.json()) as {

@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { audit, withAdmin } from "@/lib/admin";
+import { normaliseOrderStatus } from "@/lib/order-types";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,10 @@ export const GET = withAdmin(async (_admin, request) => {
           .orderBy(desc(orders.createdAt))
           .limit(100)
       : await db.select().from(orders).orderBy(desc(orders.createdAt)).limit(100);
-  return { orders: rows, flow: FLOW };
+  return {
+    orders: rows.map((row) => ({ ...row, status: normaliseOrderStatus(row.status) })),
+    flow: FLOW,
+  };
 });
 
 export const PATCH = withAdmin(async (admin, request) => {

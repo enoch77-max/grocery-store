@@ -100,7 +100,7 @@ export function BundleCard({ bundle }: { bundle: Bundle }) {
           ) : (
             <PlusIcon className="h-3.5 w-3.5" strokeWidth={2.4} />
           )}
-          Add all {products.length} to basket
+          Add all {products.length} to cart
         </button>
       </div>
     </article>

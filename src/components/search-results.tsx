@@ -156,7 +156,7 @@ export function SearchResults({
                     onClick={() => add(product)}
                     disabled={isPending(product.id)}
                     className="press grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-deep disabled:opacity-60"
-                    aria-label={`Add ${product.name} to basket`}
+                    aria-label={`Add ${product.name} to cart`}
                   >
                     <PlusIcon className="h-4 w-4" strokeWidth={2.2} />
                   </button>

@@ -26,7 +26,7 @@ export default function GlobalError({
         We dropped a bag.
       </h1>
       <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-ink-soft">
-        This page failed to load, but your basket is safe. Try again — if it keeps happening, our team is one
+        This page failed to load, but your cart is safe. Try again — if it keeps happening, our team is one
         message away.
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">

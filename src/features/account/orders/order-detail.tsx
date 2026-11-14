@@ -82,13 +82,13 @@ export function OrderDetail() {
         unavailable?: string[];
       } | null;
       if (!response.ok) {
-        setMessage(data?.error ?? "We couldn't reorder this basket.");
+        setMessage(data?.error ?? "We couldn't reorder this cart.");
         return;
       }
       setMessage(
         data?.unavailable?.length
           ? `${data.added} items added. Unavailable: ${data.unavailable.join(", ")}.`
-          : `${data?.added ?? 0} items added to your basket.`,
+          : `${data?.added ?? 0} items added to your cart.`,
       );
       await refreshCart();
       openCart();
@@ -305,7 +305,7 @@ export function OrderDetail() {
               <TruckIcon className="h-3.5 w-3.5 text-brand" /> Need it again?
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-              Reordering adds the exact same items (current prices) to your basket in one tap.
+              Reordering adds the exact same items (current prices) to your cart in one tap.
             </p>
             <button
               type="button"

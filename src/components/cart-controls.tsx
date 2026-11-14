@@ -7,7 +7,7 @@ import { CheckIcon, MinusIcon, PlusIcon } from "@/components/icons";
 export function CartControls({
   product,
   size = "md",
-  label = "Add to basket",
+  label = "Add to cart",
   tone = "solid",
 }: {
   product: Pick<Product, "id" | "name" | "imageUrl" | "unit"> & { stock?: number };
@@ -72,7 +72,7 @@ export function CartControls({
         className={`flex items-center gap-1 text-[12.5px] font-extrabold text-brand-deep sm:text-[12px] ${pending ? "opacity-60" : ""}`}
       >
         {pending ? <CheckIcon className="h-3.5 w-3.5" /> : null}
-        {quantity} in basket
+        {quantity} in cart
       </span>
       <button
         type="button"

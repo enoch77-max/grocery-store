@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AccountOrder } from "@/components/account/data";
 import { useCart } from "@/components/cart-provider";
+import { storeToken } from "@/features/cart/lib/cart-storage";
 import { useSession } from "@/components/session-provider";
 import { formatDeliverySlot, formatMoney, plural } from "@/lib/format";
 import { ORDER_STATUS_FLOW, ORDER_STATUS_LABELS, normaliseOrderStatus } from "@/lib/order-types";
@@ -15,7 +16,7 @@ const STEPS = ["Ordered", "Packing", "On the way", "Delivered"];
 /**
  * The delivery the shopper is actually waiting for. Reads like an order tracker
  * rather than a table: hero copy, progress, thumbnail strip, and the two things
- * people tap from here — track, or add the same basket again.
+ * people tap from here — track, or add the same cart again.
  */
 export function ActiveDelivery({ order }: { order: AccountOrder }) {
   const { refresh: refreshCart } = useCart();
@@ -129,13 +130,13 @@ export function ActiveDelivery({ order }: { order: AccountOrder }) {
                 unavailable?: string[];
               } | null;
               if (!response.ok) throw new Error(data?.error ?? "We couldn't add those items");
-              if (data?.cartToken) window.localStorage.setItem("fresco:cart-token", data.cartToken);
+              if (data?.cartToken) storeToken(data.cartToken);
               await refreshCart();
               setDone(true);
               setNote(
                 data?.unavailable?.length
                   ? `Added, except: ${data.unavailable.slice(0, 2).join(", ")} (out of stock)`
-                  : "Every item is back in your basket",
+                  : "Every item is back in your cart",
               );
               window.setTimeout(() => setDone(false), 5000);
             } catch (error) {
@@ -151,7 +152,7 @@ export function ActiveDelivery({ order }: { order: AccountOrder }) {
           ) : (
             <RefreshIcon className="h-4 w-4" strokeWidth={2.2} />
           )}
-          {done ? "Added to your basket" : "Add these items again"}
+          {done ? "Added to your cart" : "Add these items again"}
         </button>
         {note ? <p className="mt-2 text-center text-[11px] font-semibold text-brand-deep">{note}</p> : null}
       </div>

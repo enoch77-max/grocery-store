@@ -15,8 +15,18 @@ A complete, modern online grocery shopping platform with customer account contro
 
 ## Update & Commit History
 
-### [0c8bb68] — 2026-11-12 19:40:09 (+03:00)
-- **Archive Source**: `grocery-app.zip`
+### [8d3ef11] — 2026-11-14 23:15:00 (+03:00)
+- **Archive Source**: `grocery-app.zip` (Updated build)
+- **Type**: UX & Navigation Enhancement — Scroll Management & Page Transitions
+- **Summary**:
+  - Added dedicated scroll restoration and management engine (`src/lib/scroll-policy.ts`) enforcing instant resets on route change, position restoration on history traversal, and header-offset anchoring.
+  - Implemented `scroll-manager.tsx` and `page-transition.tsx` components for seamless page transitions.
+  - Added unit test suite `tests/scroll-policy.test.mjs` verifying history restoration, bounded session storage, and header clearance (all 10 tests passing).
+  - Refined mobile navigation tab bar, cart drawer, checkout sections, order summaries, and toast notifications.
+  - Updated server health and readiness endpoints, deployment documentation, and customer journey integration tests.
+
+### [4bf371f] — 2026-11-12 19:40:09 (+03:00)
+- **Archive Source**: `grocery-app.zip` (Recurring orders build)
 - **Type**: Major Feature Release — Recurring Orders, Notifications, Search Overhaul & Architecture Refactor
 - **Summary**:
   - Added full Recurring Orders system with scheduling, demand forecasting, stock pre-checks, reservation management, payment providers, state machine, and admin management panel (`src/features/recurring/`).

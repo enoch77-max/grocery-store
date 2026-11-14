@@ -76,7 +76,7 @@ export function CouponCard({ coupon }: { coupon: Coupon }) {
         }}
         className="mt-2 text-[10.5px] font-bold text-brand hover:underline"
       >
-        {message ?? "Apply to my basket →"}
+        {message ?? "Apply to my cart →"}
       </button>
     </div>
   );

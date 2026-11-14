@@ -33,13 +33,13 @@ const reviews = [
     name: "Daniel K.",
     area: "Carroll Gardens",
     quote:
-      "The breakfast bundle plus a coffee subscription replaced two separate shops for us. Basket savings are real, not theatre.",
+      "The breakfast bundle plus a coffee subscription replaced two separate shops for us. Cart savings are real, not theatre.",
   },
   {
     name: "Priya S.",
     area: "Windsor Terrace",
     quote:
-      "I asked search for “dinner for four under $25” and it built half my basket. Genuinely the smartest grocery search I've used.",
+      "I asked search for “dinner for four under $25” and it built half my cart. Genuinely the smartest grocery search I've used.",
   },
 ];
 
@@ -163,7 +163,7 @@ export default async function HomePage() {
               <SectionHeading
                 eyebrow="Shop by aisle"
                 title="Everything for the week ahead"
-                subtitle="Eight aisles, one basket, zero queues."
+                subtitle="Eight aisles, one cart, zero queues."
                 href="/search?q=organic"
                 actionLabel="Browse all"
               />
@@ -200,7 +200,7 @@ export default async function HomePage() {
               <SectionHeading
                 eyebrow="Loved by 12,000+ households"
                 title="Bestsellers this week"
-                subtitle="The items that keep reappearing in baskets across the neighbourhood."
+                subtitle="The items that keep reappearing in carts across the neighbourhood."
                 href="/search?q=bestsellers"
                 actionLabel="See bestsellers"
               />
@@ -217,7 +217,7 @@ export default async function HomePage() {
               <SectionHeading
                 eyebrow="Bundle & save"
                 title="One tap. A whole meal sorted."
-                subtitle="Curated baskets priced below the sum of their parts — add every item at once."
+                subtitle="Curated carts priced below the sum of their parts — add every item at once."
                 href="/offers#bundles"
                 actionLabel="All bundles"
               />
@@ -230,7 +230,7 @@ export default async function HomePage() {
 
             <section>
               <SectionHeading
-                eyebrow="Small prices, big basket"
+                eyebrow="Small prices, big cart"
                 title="Everyday essentials under $5"
                 subtitle="Good food shouldn't need a budget meeting."
                 href="/search?q=under+%245"
@@ -260,7 +260,7 @@ export default async function HomePage() {
                     },
                     {
                       title: "One-tap reordering",
-                      note: "Your basket saves itself, so next week's shop is a two-tap job.",
+                      note: "Your cart saves itself, so next week's shop is a two-tap job.",
                     },
                   ].map((step, index) => (
                     <div key={step.title} className="flex items-start gap-3">
@@ -306,7 +306,7 @@ export default async function HomePage() {
                   </p>
                   <p className="mt-1 font-display text-[22px] font-semibold leading-none">$35</p>
                   <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                    Most baskets hit it with a bundle. Or use code{" "}
+                    Most carts hit it with a bundle. Or use code{" "}
                     <span className="font-bold text-ink">FREEDEL</span> on $25+.
                   </p>
                   <Link

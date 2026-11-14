@@ -13,7 +13,7 @@ export function SavingsLadder({ bundle }: { bundle?: Bundle }) {
   const tiers = [
     { at: 3500, label: "Free delivery", note: "$3.99 back in your pocket" },
     { at: 6000, label: "FRESH10 unlocks", note: "$10 off with code FRESH10" },
-    { at: 9000, label: "Best basket value", note: "Stack SAVE15 for 15% off" },
+    { at: 9000, label: "Best cart value", note: "Stack SAVE15 for 15% off" },
   ];
 
   const pending = bundle?.products?.some((product) => isPending(product.id)) ?? false;
@@ -25,15 +25,15 @@ export function SavingsLadder({ bundle }: { bundle?: Bundle }) {
       <div className="relative grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="min-w-0">
           <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-lime">
-            <SparkleIcon className="h-3 w-3" /> Basket rewards
+            <SparkleIcon className="h-3 w-3" /> Cart rewards
           </span>
           <h2 className="mt-2.5 font-display text-[22px] font-semibold leading-[1.08] tracking-[-0.02em] sm:mt-3 sm:text-[34px] sm:leading-[1.05]">
-            The fuller your basket,
+            The fuller your cart,
             <br className="hidden sm:block" /> the better the deal.
           </h2>
           <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-cream/70">
             Stack free delivery, coupon savings and multi-buys. No membership fee — the discounts simply
-            appear in your basket.
+            appear in your cart.
           </p>
 
           <div className="mt-4 space-y-1.5 sm:mt-5 sm:space-y-2">

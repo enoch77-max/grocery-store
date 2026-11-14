@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart-provider";
 
 /**
- * The basket drawer is interaction-only: nobody needs its JS until they open it.
+ * The cart drawer is interaction-only: nobody needs its JS until they open it.
  * Mounting it lazily keeps ~its whole module out of the initial bundle — the
  * chunk is fetched the first time `isOpen` flips true.
  */

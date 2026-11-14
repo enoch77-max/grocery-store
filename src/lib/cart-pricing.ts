@@ -74,7 +74,7 @@ export function buildUpsells(
       if (product.compareAtCents && product.compareAtCents > product.priceCents) {
         reason = `Save ${formatMoney(product.compareAtCents - product.priceCents)} today`;
       } else if (cartCategories.has(product.categorySlug)) {
-        reason = `Pairs with your ${categories.get(product.categorySlug) ?? "basket"}`;
+        reason = `Pairs with your ${categories.get(product.categorySlug) ?? "cart"}`;
       } else if (product.priceCents <= 300) {
         reason = "Easy add — under $3";
       }

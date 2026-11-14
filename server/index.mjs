@@ -170,10 +170,10 @@ async function buildCart(token) {
       couponError = "That code is no longer available";
       await pool.query("update carts set coupon_code = null where id = $1", [cart.id]);
     } else if (subtotalCents < found.min_subtotal_cents) {
-      couponError = `Add ${money(found.min_subtotal_cents - subtotalCents)} more to unlock ${found.code} — it's saved to your basket.`;
+      couponError = `Add ${money(found.min_subtotal_cents - subtotalCents)} more to unlock ${found.code} — it's saved to your cart.`;
     } else if (found.kind === "delivery") {
       if (deliveryCents === 0) {
-        couponError = `${found.code} is saved to your basket — delivery is already free on this order.`;
+        couponError = `${found.code} is saved to your cart — delivery is already free on this order.`;
       } else {
         coupon = found;
         effectiveDelivery = 0;
@@ -379,7 +379,7 @@ app.post("/api/orders", async (req, res) => {
   const picked = await pickCart(req);
   const cart = await buildCart(picked?.token);
   if (!picked?.token || !cart.lines.length) {
-    return res.status(409).json({ error: "This basket was already checked out.", code: "EMPTY_BASKET", cart });
+    return res.status(409).json({ error: "This cart was already checked out.", code: "EMPTY_CART", cart });
   }
 
   const errors = {};

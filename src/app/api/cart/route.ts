@@ -1,8 +1,11 @@
 import {
   addToCart,
-  getOrCreateCartToken,
+  clearCart,
+  linkCartToUser,
   resolveCart,
   resolveCartForRequest,
+  resolveCartToken,
+  seedBaselineIfEmpty,
   updateCartQuantity,
 } from "@/lib/cart-server";
 import { getCurrentUser } from "@/lib/auth";
@@ -23,8 +26,13 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const token = await getOrCreateCartToken(request);
-  let body: { productId?: unknown; quantity?: unknown; items?: unknown } = {};
+  let body: {
+    productId?: unknown;
+    quantity?: unknown;
+    items?: unknown;
+    cartToken?: unknown;
+    baseline?: Array<{ productId?: unknown; quantity?: unknown }>;
+  } = {};
   try {
     body = await request.json();
   } catch {
@@ -48,16 +56,14 @@ export async function POST(request: Request) {
     entries.push({ productId, quantity: Number.isFinite(quantity) ? quantity : 1 });
   }
 
-  const { cart: before } = await resolveCartForRequest(request);
-  const target = before.lines.length ? before : null;
+  // Reads `cartToken` from body, `?cartToken=...` query param, header, or cookie,
+  // and merges any drifted carts so earlier items are never abandoned.
+  const token = await resolveCartToken(request, [body.cartToken]);
+  await seedBaselineIfEmpty(token, body.baseline);
   const cart = await addToCart(token, entries);
-  void target;
 
-  // Attach the basket to an account as soon as one is signed in, so baskets
-  // follow the shopper between devices.
   const user = await getCurrentUser(request);
   if (user) {
-    const { linkCartToUser } = await import("@/lib/cart-server");
     await linkCartToUser(token, user.id);
   }
 
@@ -65,20 +71,30 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const token = await getOrCreateCartToken(request);
-  const body = await request.json().catch(() => null);
+  const body = (await request.json().catch(() => null)) as {
+    productId?: unknown;
+    quantity?: unknown;
+    cartToken?: unknown;
+    baseline?: Array<{ productId?: unknown; quantity?: unknown }>;
+  } | null;
   const productId = Number(body?.productId);
   const quantity = Number(body?.quantity);
   if (!Number.isFinite(productId) || !Number.isFinite(quantity)) {
     return Response.json({ error: "productId and quantity are required" }, { status: 400 });
   }
+  const token = await resolveCartToken(request, [body?.cartToken]);
+  await seedBaselineIfEmpty(token, body?.baseline);
   const cart = await updateCartQuantity(token, productId, quantity);
   return respond(cart, token);
 }
 
 export async function DELETE(request: Request) {
-  const token = await getOrCreateCartToken(request);
+  const token = await resolveCartToken(request);
   const { searchParams } = new URL(request.url);
+  if (searchParams.get("all") === "1") {
+    await clearCart(token);
+    return respond(await resolveCart(token), token);
+  }
   const productId = Number(searchParams.get("productId"));
   if (!Number.isFinite(productId)) return Response.json({ error: "productId is required" }, { status: 400 });
   const cart = await updateCartQuantity(token, productId, 0);

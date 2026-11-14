@@ -40,7 +40,7 @@ export function CheckoutSections({
   setPayment,
   serverError,
   submitting,
-  staleBasket,
+  staleCart,
   openPicker,
   user,
   setForm,
@@ -62,7 +62,7 @@ export function CheckoutSections({
   setPayment: (id: string) => void;
   serverError: string | null;
   submitting: boolean;
-  staleBasket: boolean;
+  staleCart: boolean;
   openPicker: () => void;
   user: { name: string; email: string; phone: string } | null;
   setForm: React.Dispatch<React.SetStateAction<FormState>>;

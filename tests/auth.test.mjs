@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import { assert, json, signIn } from "./http.mjs";
 
-const EMAIL = process.env.DEMO_EMAIL || "demo@rymthos.dev";
-const PASSWORD = process.env.DEMO_PASSWORD || "rymthosdemo";
+// Defaults mirror the app's built-in demo shopper (src/lib/demo.ts, .env.example).
+const EMAIL = process.env.DEMO_EMAIL || "jordan@fresco.demo";
+const PASSWORD = process.env.DEMO_PASSWORD || "frescodemo";
 
 /**
  * The app rate-limits login attempts (10/min per client) — deliberately. Tests run

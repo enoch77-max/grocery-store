@@ -9,7 +9,7 @@ import {
   rateLimit,
   validateEmail,
 } from "@/lib/auth";
-import { getOrCreateCartToken, linkCartToUser } from "@/lib/cart-server";
+import { resolveCartToken, linkCartToUser } from "@/lib/cart-server";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
     await claimGuestOrders(created.id, email);
 
-    const cartToken = await getOrCreateCartToken(request);
+    const cartToken = await resolveCartToken(request);
     await linkCartToUser(cartToken, created.id);
 
     const token = await createSession(created.id, request.headers.get("user-agent") ?? "");

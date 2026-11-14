@@ -166,6 +166,68 @@ await check("sitemap and robots served", async () => {
   }
 });
 
+await check("global smooth-scroll cannot animate a route reset", async () => {
+  const html = await (await fetch(base + "/")).text();
+  const hrefs = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map((m) => m[1]);
+  if (!hrefs.length) throw new Error("no stylesheet links found");
+  let css = "";
+  for (const href of hrefs) {
+    css += await (await fetch(new URL(href, base))).text();
+  }
+  // The document must be instant by default; smooth is opt-in per gesture.
+  if (/html\s*\{[^}]*scroll-behavior\s*:\s*smooth/i.test(css)) {
+    throw new Error("html still inherits scroll-behavior: smooth (route resets would animate)");
+  }
+  if (!/scroll-behavior\s*:\s*auto/i.test(css)) {
+    throw new Error("expected an explicit scroll-behavior: auto");
+  }
+  if (!/data-smooth-scroll/.test(css)) {
+    throw new Error("same-page anchors lost their scoped smooth-scroll hook");
+  }
+  if (!/page-fade/.test(css)) {
+    throw new Error("the single page transition is missing from the stylesheet");
+  }
+
+  // The scroll manager must actually ship to the browser.
+  const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+  let js = "";
+  for (const src of scripts) {
+    js += await (await fetch(new URL(src, base))).text();
+  }
+  if (!/scrollRestoration/.test(js)) {
+    throw new Error("scroll manager not in the client bundle (manual restoration missing)");
+  }
+  if (!/data-smooth-scroll/.test(js)) {
+    throw new Error("same-page anchor handling not in the client bundle");
+  }
+});
+
+await check("every navigation path renders", async () => {
+  const paths = [
+    "/",
+    "/offers",
+    "/offers#bundles",
+    "/search?q=milk",
+    "/category/fresh-produce",
+    "/category/bakery",
+    "/checkout",
+    "/track",
+    "/login",
+    "/forgot-password",
+    "/info/contact",
+    "/account",
+    "/admin/login",
+  ];
+  for (const path of paths) {
+    const response = await fetch(base + path, { redirect: "manual" });
+    if (response.status >= 500) throw new Error(`${path} status ${response.status}`);
+    const body = await response.text();
+    if (body.includes("Application error") || body.includes("Internal Server Error")) {
+      throw new Error(`${path} rendered an error page`);
+    }
+  }
+});
+
 console.log(results.join("\n"));
 if (results.some((line) => line.startsWith("✗"))) process.exit(1);
 console.log("\nAll smoke checks passed.");

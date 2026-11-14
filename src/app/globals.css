@@ -68,11 +68,24 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    /*
+     * Instant by default — never global smooth scrolling.
+     *
+     * Next.js resets the window to the top on every client navigation with an
+     * instant scrollTo(0, 0). An inherited `scroll-behavior: smooth` turns that
+     * reset into a long animated fling from deep inside a tall page (the
+     * checkout form) back to the top. Smooth scrolling is opted into for a
+     * same-page anchor gesture only (see ScrollManager + [data-smooth-scroll]).
+     */
+    scroll-behavior: auto;
     /* Anchor jumps (e.g. /offers#bundles) land below the sticky header. */
     scroll-padding-top: calc(var(--header-h) + 8px);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+  /* Granted for one same-page anchor gesture, then removed. */
+  html[data-smooth-scroll="true"] {
+    scroll-behavior: smooth;
   }
   html,
   body {
@@ -296,7 +309,7 @@
   .animate-sheet-up {
     animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  /* The basket rises from the bottom on phones and slides in from the right
+  /* The cart rises from the bottom on phones and slides in from the right
      once there is room for a side drawer. */
   .animate-drawer {
     animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -308,6 +321,11 @@
   }
   .animate-fade {
     animation: fade 0.24s ease both;
+  }
+  /* The single site-wide route transition. Opacity only: no transform means no
+     containing block, so fixed bars stay pinned and nothing shifts. */
+  .page-fade {
+    animation: page-fade 160ms ease-out both;
   }
   /* Short phone screens (e.g. 360×640) cannot fit photo + thumbs + title +
      price + buttons above the fold. On those the hero is capped harder and the
@@ -463,6 +481,14 @@
   }
 }
 @keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes page-fade {
   from {
     opacity: 0;
   }

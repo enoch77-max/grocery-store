@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { OrderManager } from "@/components/admin/order-manager";
+import { normaliseOrderStatus } from "@/lib/order-types";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function AdminOrdersPage() {
           postcode: order.postcode,
           totalCents: order.totalCents,
           itemCount: order.itemCount,
-          status: order.status,
+          status: normaliseOrderStatus(order.status),
           createdAt: order.createdAt.toISOString(),
           deliverySlot: order.deliverySlot,
           paymentMethod: order.paymentMethod,

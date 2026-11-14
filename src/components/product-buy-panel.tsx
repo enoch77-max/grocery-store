@@ -49,11 +49,24 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
   const quantity = quantityOf(product.id);
   const discount = discountPercent(product.priceCents, product.compareAtCents);
 
+  // rAF-throttled so a fast scroll (or a route transition) cannot queue a
+  // render per scroll event. React bails out when the boolean is unchanged.
   useEffect(() => {
-    const onScroll = () => setShowSticky(window.scrollY > 420);
+    let frame: number | null = null;
+    const measure = () => {
+      frame = null;
+      setShowSticky(window.scrollY > 420);
+    };
+    const onScroll = () => {
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(measure);
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    measure();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
@@ -174,7 +187,7 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
           ))}
         </div>
         <p className="mt-2 text-[10.5px] text-ink-soft">
-          Free delivery on baskets over $35 · otherwise $3.99. Refunds are instant if anything isn&apos;t
+          Free delivery on carts over $35 · otherwise $3.99. Refunds are instant if anything isn&apos;t
           perfect.
         </p>
       </div>
@@ -182,7 +195,7 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
       {/* Two full-width stacked CTAs eat ~110px of a phone screen, so below sm
           they share one row; desktop keeps the stacked pair. */}
       <div className="order-6 mt-2.5 grid grid-cols-2 gap-2 sm:mt-3 sm:grid-cols-1">
-        <CartControls product={product} size="lg" label="Add to basket" />
+        <CartControls product={product} size="lg" label="Add to cart" />
         <button
           type="button"
           onClick={() => {

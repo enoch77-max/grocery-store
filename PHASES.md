@@ -208,7 +208,7 @@ browser-tested end to end:
 | Address book (auto-saved from the first order)         | `/account/addresses`                        | ✅ tested   |
 | Saved items, order history, reorder                    | `/account/saved`, `/account/orders`         | ✅ existing |
 | Profile, password change (revokes other devices)       | `/account/settings`                         | ✅ existing |
-| Browse → add → basket drawer → checkout → receipt      | `/`, `/category/*`, `/checkout`, `/order/*` | ✅ tested   |
+| Browse → add → cart drawer → checkout → receipt      | `/`, `/category/*`, `/checkout`, `/order/*` | ✅ tested   |
 | Guest checkout, then claim past orders by registering  | `/api/auth/register` → `claimGuestOrders`   | ✅ existing |
 
 ## Built in this pass
@@ -222,7 +222,7 @@ browser-tested end to end:
 3. **Automatic address book** — the first order from a signed-in shopper saves
    their delivery address (recipient, street, city, postcode, phone, instructions)
    as the default. Repeat orders keep the shopper's own labels.
-4. **First-run checklist on `/account`** — add address → fill basket → checkout,
+4. **First-run checklist on `/account`** — add address → fill cart → checkout,
    with live completion state, so a brand-new account is never a dead end.
 5. **Role returned by register/login** so the dashboard can gate correctly.
 
@@ -401,7 +401,7 @@ owner credentials) still green.
 ## Complaint
 
 "My account page looks like a dashboard, not a customer account section." Correct:
-it led with three KPI tiles (orders placed, total saved, basket), an "Account overview"
+it led with three KPI tiles (orders placed, total saved, cart), an "Account overview"
 heading and dense tables. That is analytics, not the reason a shopper opens this tab.
 
 ## What it is now
@@ -414,8 +414,8 @@ Ordered by shopper intent, modelled on AliExpress/Amazon-style account homes:
    (stock + slug resolution) and reports anything unavailable.
 2. **Four action shortcuts** — Your orders · Saved items · Addresses · Settings,
    with SVG icons (no emoji, which rendered as tofu boxes on some devices).
-3. **Your basket** — item count, subtotal, delivery state, free-delivery remainder,
-   Review basket + Checkout.
+3. **Your cart** — item count, subtotal, delivery state, free-delivery remainder,
+   Review cart + Checkout.
 4. **Saved for later** — horizontal rail of saved products with images and prices.
 5. **Default delivery address** and **Your savings** as supporting cards.
 6. **First-run checklist** only while it is genuinely useful.
@@ -434,9 +434,9 @@ would have shown an undefined status and a broken tracker for real customers.
 
 ## Browser verification (mobile 400px, live preview)
 
-Delivery tracker renders with the correct "On the way" status, shortcuts, basket card,
+Delivery tracker renders with the correct "On the way" status, shortcuts, cart card,
 saved-for-later rail and reorder CTA all present; no KPI tiles. Clicking
-**Add these items again** shows confirmation and the basket count becomes
+**Add these items again** shows confirmation and the cart count becomes
 `1 $1.65`. Zero console/page errors.
 
 ---
@@ -447,7 +447,7 @@ saved-for-later rail and reorder CTA all present; no KPI tiles. Clicking
 
 The previous version gave every element equal visual weight and offered **three**
 ways to reach the same destinations: a section tab rail, a four-tile shortcut grid,
-and a menu list — plus basket/sign-out buttons in the account header that duplicated
+and a menu list — plus cart/sign-out buttons in the account header that duplicated
 the site tab bar. That is the "bloated and confusing" feeling reported: nothing told
 the eye what mattered.
 
@@ -458,9 +458,9 @@ the eye what mattered.
 2. **One navigation model.** The overview lists destinations once as a plain menu
    (that is its job); every deeper page gets a single sticky pill rail on phones /
    one sidebar on desktop. The shortcut-tile grid is gone.
-3. **No duplication with site chrome.** Basket access and sign-out no longer appear
+3. **No duplication with site chrome.** Cart access and sign-out no longer appear
    as buttons in the account header; sign-out is the last row of the menu, and the
-   basket becomes one compact strip shown only when it has items.
+   cart becomes one compact strip shown only when it has items.
 4. **Progressive disclosure.** Saved-items rail and first-run checklist only render
    when they have content.
 5. **Repeated tasks inline.** Recent orders carry a `Reorder` button directly, and
@@ -498,7 +498,7 @@ instead of oversized image tiles. No console or page errors at either width.
    Addresses / Settings, sticky, with icons). Phones keep the sticky pill rail on deep
    pages only — the overview lists its destinations inline, so nothing is duplicated.
 2. Account container **900 → 1240px (1400 at 2xl)**; overview becomes two columns on
-   desktop (delivery + orders | basket, saved, menu) so the first screen is complete.
+   desktop (delivery + orders | cart, saved, menu) so the first screen is complete.
 3. **Site containers expand to 1600px at ≥1536px** (header, home, category, offers,
    search, product, checkout, order, footer); checkout/orders/info widen proportionally.
 4. **Denser grids at 2xl**: bestsellers 6 columns, catalogue and bundles 5 columns.

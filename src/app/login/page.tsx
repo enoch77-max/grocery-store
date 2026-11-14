@@ -120,7 +120,7 @@ function LoginContent() {
           <p className="mt-1 text-[12.5px] text-ink-soft">
             {mode === "signin"
               ? "Sign in for saved addresses, one-tap reordering and your order history."
-              : "One account for your basket, addresses and every order — no app needed."}
+              : "One account for your cart, addresses and every order — no app needed."}
           </p>
 
           <div className="mt-4 flex rounded-full bg-cream p-1">

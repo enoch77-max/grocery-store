@@ -14,7 +14,7 @@ export function LoginAside() {
             </p>
             <div className="mt-3 space-y-3">
               {[
-                { title: "Basket follows you", note: "Add on your phone, finish on your laptop." },
+                { title: "Cart follows you", note: "Add on your phone, finish on your laptop." },
                 { title: "One-tap reorder", note: "Repeat last week's shop in a single tap." },
                 { title: "Saved addresses", note: "Switch between home, work and a neighbour." },
                 { title: "Full order history", note: "Track, cancel or reorder — receipts kept safe." },
@@ -33,7 +33,7 @@ export function LoginAside() {
             {cart?.itemCount ? (
               <div className="mt-4 rounded-xl border border-white/15 bg-white/5 px-3 py-2">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold text-lime">
-                  <SparkleIcon className="h-3 w-3" /> Your basket travels with you
+                  <SparkleIcon className="h-3 w-3" /> Your cart travels with you
                 </p>
                 <p className="text-[10.5px] text-cream/70">
                   {cart?.itemCount ?? 0} item{(cart?.itemCount ?? 0) === 1 ? "" : "s"} (

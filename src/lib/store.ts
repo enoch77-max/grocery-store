@@ -180,7 +180,7 @@ export async function getBundles(): Promise<Bundle[]> {
     );
     return {
       ...bundle,
-      // Bundle pricing mirrors exactly what the basket will charge, so the
+      // Bundle pricing mirrors exactly what the cart will charge, so the
       // "you save" figure is always the real multi-item saving.
       priceCents: livePrice || bundle.priceCents,
       compareAtCents: liveCompare || bundle.compareAtCents,

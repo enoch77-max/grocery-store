@@ -82,10 +82,10 @@ export function CheckoutForm({
     couponMessage,
     applyCoupon,
     removeCoupon,
-    staleBasket,
+    staleCart,
     submit,
     restoreCount,
-    restoreBasket,
+    restoreCart,
     openCart,
     quantityOf,
     payment,
@@ -113,7 +113,7 @@ export function CheckoutForm({
         {restoreCount > 0 ? (
           <div className="mx-auto mb-6 max-w-md rounded-2xl border border-dashed border-brand/40 bg-brand-soft/40 p-4 text-left">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-brand-deep">
-              We saved your basket
+              We saved your cart
             </p>
             <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-soft">
               {restoreCount} item{restoreCount === 1 ? "" : "s"} from your last visit can be restored
@@ -121,10 +121,10 @@ export function CheckoutForm({
             </p>
             <button
               type="button"
-              onClick={() => void restoreBasket()}
+              onClick={() => void restoreCart()}
               className="press mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-brand text-[12px] font-bold text-white hover:bg-brand-deep"
             >
-              <PlusIcon className="h-3.5 w-3.5" /> Restore my basket
+              <PlusIcon className="h-3.5 w-3.5" /> Restore my cart
             </button>
           </div>
         ) : null}
@@ -133,7 +133,7 @@ export function CheckoutForm({
         </div>
         <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight">Nothing to check out yet</h1>
         <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-ink-soft">
-          Your basket is empty — but the produce aisle is full. Add a few essentials and we&apos;ll get them
+          Your cart is empty — but the produce aisle is full. Add a few essentials and we&apos;ll get them
           to you in 30 minutes.
         </p>
         <Link
@@ -159,7 +159,7 @@ export function CheckoutForm({
         </Link>
         <div className="flex items-center gap-2 text-[10.5px] font-bold">
           {[
-            { label: "Basket", done: true },
+            { label: "Cart", done: true },
             { label: "Details", done: false, active: true },
             { label: "Confirmation", done: false },
           ].map((step, index) => (
@@ -201,7 +201,7 @@ export function CheckoutForm({
         <div className="mt-3 rounded-[22px] border border-clay/30 bg-rose-soft p-4">
           <p className="text-[12.5px] font-bold text-clay">Ordering is paused</p>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-soft">
-            We are restocking right now. Your basket is saved — try again shortly, or email{" "}
+            We are restocking right now. Your cart is saved — try again shortly, or email{" "}
             <a href={`mailto:${supportEmail}`} className="font-semibold underline">
               {supportEmail}
             </a>{" "}
@@ -212,12 +212,12 @@ export function CheckoutForm({
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1.32fr_1fr]">
         <form id="checkout-form" onSubmit={submit} className="space-y-3" noValidate>
-          {staleBasket ? (
+          {staleCart ? (
             <div className="rounded-[22px] border border-clay/30 bg-rose-soft p-4">
-              <p className="text-[12px] font-bold text-clay">This basket has already been checked out</p>
+              <p className="text-[12px] font-bold text-clay">This cart has already been checked out</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
-                Your order was placed and the basket was cleared, so this page was out of date. Open your
-                orders to see the receipt, or start a fresh basket.
+                Your order was placed and the cart was cleared, so this page was out of date. Open your
+                orders to see the receipt, or start a fresh cart.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Link
@@ -230,7 +230,7 @@ export function CheckoutForm({
                   href="/"
                   className="press inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-[11px] font-bold text-ink hover:border-brand hover:text-brand"
                 >
-                  Start a new basket
+                  Start a new cart
                 </Link>
               </div>
             </div>
@@ -271,7 +271,7 @@ export function CheckoutForm({
             setPayment={setPayment}
             serverError={serverError}
             submitting={submitting}
-            staleBasket={staleBasket}
+            staleCart={staleCart}
             openPicker={openPicker}
             user={user}
             setForm={setForm}
@@ -286,7 +286,7 @@ export function CheckoutForm({
         <OrderSummary
           cart={cart}
           submitting={submitting}
-          staleBasket={staleBasket}
+          staleCart={staleCart}
           couponInput={couponInput}
           couponMessage={couponMessage}
           onCouponInput={setCouponInput}

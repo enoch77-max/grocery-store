@@ -54,13 +54,13 @@ function OrdersList() {
         unavailable?: string[];
       } | null;
       if (!response.ok) {
-        setMessage(data?.error ?? "We couldn't reorder that basket.");
+        setMessage(data?.error ?? "We couldn't reorder that cart.");
         return;
       }
       setMessage(
         data?.unavailable?.length
           ? `${data.added} items added. Unavailable today: ${data.unavailable.join(", ")}.`
-          : `${data?.added ?? 0} items added to your basket.`,
+          : `${data?.added ?? 0} items added to your cart.`,
       );
       await refreshCart();
       openCart();
@@ -98,7 +98,7 @@ function OrdersList() {
               onClick={openCart}
               className="press rounded-full bg-brand-soft px-3 py-1.5 text-[11px] font-bold text-brand-deep"
             >
-              Basket · {cart.itemCount}
+              Cart · {cart.itemCount}
             </button>
           ) : null}
           <button

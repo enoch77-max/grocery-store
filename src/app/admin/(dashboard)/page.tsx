@@ -70,7 +70,7 @@ export default async function AdminOverviewPage() {
       note: `${formatMoney(w.revenue)} in 30 days`,
     },
     { label: "Orders", value: String(t.orders), note: `${t.open} open · ${w.orders} in 30 days` },
-    { label: "Average basket", value: formatMoney(average), note: `${t.cancelled} cancelled` },
+    { label: "Average cart", value: formatMoney(average), note: `${t.cancelled} cancelled` },
     {
       label: "Customers",
       value: String(customers[0]?.count ?? 0),

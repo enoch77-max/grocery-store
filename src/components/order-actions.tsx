@@ -33,13 +33,13 @@ export function OrderActions({
         unavailable?: string[];
       } | null;
       if (!response.ok) {
-        setMessage(data?.error ?? "We couldn't reorder that basket.");
+        setMessage(data?.error ?? "We couldn't reorder that cart.");
         return;
       }
       setMessage(
         data?.unavailable?.length
           ? `${data.added} items added. Unavailable today: ${data.unavailable.join(", ")}.`
-          : `${data?.added ?? 0} items added to your basket.`,
+          : `${data?.added ?? 0} items added to your cart.`,
       );
       await refreshCart();
       openCart();

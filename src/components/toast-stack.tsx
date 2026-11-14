@@ -29,7 +29,7 @@ export function ToastStack() {
         )}
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-brand">
-            <CheckIcon className="h-3 w-3" /> Added to basket
+            <CheckIcon className="h-3 w-3" /> Added to cart
           </p>
           <p className="truncate text-[13px] font-semibold text-ink">{toast.name}</p>
           {toast.unit ? <p className="truncate text-[11px] text-ink-soft">{toast.unit}</p> : null}
@@ -42,7 +42,7 @@ export function ToastStack() {
           }}
           className="press inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-3 py-2 text-[11px] font-bold text-cream hover:bg-brand-deep"
         >
-          View basket <ArrowRightIcon className="h-3 w-3" />
+          View cart <ArrowRightIcon className="h-3 w-3" />
         </button>
         <button
           type="button"

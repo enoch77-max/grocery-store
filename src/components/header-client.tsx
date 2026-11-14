@@ -160,12 +160,15 @@ export function HeaderClient({
                 <AccountMenu user={user} onLogout={logout} />
               </div>
 
+              {/* The phone-sized bottom tab bar already carries the cart
+                  (MobileTabBar, lg:hidden), so the top-right button is shown only
+                  on large screens to avoid two carts at once on mobile. */}
               <button
                 type="button"
                 onClick={openCart}
-                className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-cream hover:bg-brand-deep sm:flex sm:h-11 sm:w-auto sm:items-center sm:gap-2.5 sm:py-0 sm:pr-4 sm:pl-3"
+                className="press hidden h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-cream hover:bg-brand-deep lg:flex lg:h-11 lg:w-auto lg:items-center lg:gap-2.5 lg:py-0 lg:pr-4 lg:pl-3"
                 aria-label={
-                  count > 0 ? `Open basket, ${count} items, ${formatMoney(subtotal)}` : "Open basket"
+                  count > 0 ? `Open cart, ${count} items, ${formatMoney(subtotal)}` : "Open cart"
                 }
               >
                 <span className="relative">
@@ -179,9 +182,9 @@ export function HeaderClient({
                     </span>
                   ) : null}
                 </span>
-                <span className="hidden flex-col items-start leading-tight md:flex">
+                <span className="hidden flex-col items-start leading-tight lg:flex">
                   <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-cream/60">
-                    Basket
+                    Cart
                   </span>
                   <span className="text-[12.5px] font-bold">{formatMoney(subtotal)}</span>
                 </span>

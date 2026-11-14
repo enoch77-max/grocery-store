@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Checkout — Fresco",
-  description: "Friction-free checkout: 30-second form, saved basket, free delivery over $35.",
+  description: "Friction-free checkout: 30-second form, saved cart, free delivery over $35.",
 };
 
 export default async function CheckoutPage() {

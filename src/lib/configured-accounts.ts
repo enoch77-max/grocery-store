@@ -87,7 +87,10 @@ async function run(): Promise<BootstrapResult> {
   // Without this, a preview keeps a second demo shopper and — worse — an owner
   // account whose password is published in the README.
   const legacy = [
-    { email: process.env.ADMIN_EMAIL?.trim().toLowerCase() ? "owner@fresco.demo" : null },
+    // Never retire the identity this deployment just configured. Without the
+    // `!== "owner@fresco.demo"` guard, an owner whose ADMIN_EMAIL is that address
+    // deactivates their own account on every bootstrap and cannot sign in.
+    { email: adminEmail && adminEmail !== "owner@fresco.demo" ? "owner@fresco.demo" : null },
     { email: demo.email !== "jordan@fresco.demo" ? "jordan@fresco.demo" : null },
   ].filter((entry) => entry.email) as { email: string }[];
   for (const entry of legacy) {

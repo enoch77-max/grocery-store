@@ -145,7 +145,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <SectionHeading
               eyebrow="Better together"
               title={`Put it in a bundle and save`}
-              subtitle={`${matchingBundle.title} is already discounted against usual prices — add the whole basket in one tap.`}
+              subtitle={`${matchingBundle.title} is already discounted against usual prices — add the whole cart in one tap.`}
               href="/offers#bundles"
               actionLabel="All bundles"
             />
@@ -155,8 +155,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   <SparkleIcon className="h-3 w-3" /> Why bundles convert
                 </p>
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
-                  Bundles remove the &ldquo;what else do I need?&rdquo; pause. Every basket below is priced
-                  from the exact items and their live multi-buy savings — what you see is what the basket
+                  Bundles remove the &ldquo;what else do I need?&rdquo; pause. Every cart below is priced
+                  from the exact items and their live multi-buy savings — what you see is what the cart
                   charges.
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] font-semibold text-ink">
@@ -197,7 +197,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <section>
           <SectionHeading
             eyebrow="Customers also bought"
-            title="The rest of the basket"
+            title="The rest of the cart"
             subtitle="Popular add-ons that pair with almost everything."
             href="/search?q=bestsellers"
             actionLabel="See bestsellers"
@@ -246,7 +246,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 prices
               </p>
               <p className="text-[10.5px] text-ink-soft">
-                Free delivery on baskets over $35, and FRESH10 takes $10 off any $60+ order.
+                Free delivery on carts over $35, and FRESH10 takes $10 off any $60+ order.
               </p>
             </div>
           </div>

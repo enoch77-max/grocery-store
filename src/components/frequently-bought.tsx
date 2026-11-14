@@ -136,7 +136,7 @@ export function FrequentlyBought({ product, companions }: { product: Product; co
             ) : (
               <PlusIcon className="h-3.5 w-3.5" strokeWidth={2.4} />
             )}
-            Add all {chosen.length + 1} to basket
+            Add all {chosen.length + 1} to cart
           </button>
           <p className="mt-1.5 text-center text-[9.5px] text-ink-soft">
             One tap · no need to hunt for the extras

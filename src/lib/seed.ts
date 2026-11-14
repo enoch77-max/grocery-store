@@ -16,7 +16,6 @@ async function runSeed() {
   // Owner/demo accounts come from env (ADMIN_*, DEMO_*); the demo shopper also
   // gets addresses, saved items and sample orders for a usable first visit.
   await ensureConfiguredAccounts();
-  if (demoDataEnabled()) await ensureDemoAccount();
   const existing = await db.execute<{ count: string }>(sql`select count(*)::text as count from categories`);
   const count = Number(existing.rows[0]?.count ?? "0");
 
@@ -83,6 +82,7 @@ async function runSeed() {
       await db.execute(sql`select pg_advisory_unlock(918273645)`);
     }
   }
+  if (demoDataEnabled()) await ensureDemoAccount();
 }
 
 export function ensureSeeded() {

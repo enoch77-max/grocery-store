@@ -37,8 +37,8 @@ with its addresses and saved items if the database is reset.
 
 A browser can hold two cart tokens (localStorage header + httpOnly cookie) which
 can drift apart when storage is blocked or cleared. Every cart endpoint resolves
-all candidate tokens, picks the basket that actually has items, and re-issues the
-winning token to both places — so "empty basket" cannot appear while a basket
+all candidate tokens, picks the cart that actually has items, and re-issues the
+winning token to both places — so "empty cart" cannot appear while a cart
 exists. Orders are idempotent via `checkoutId`, so double submits never duplicate.
 
 ---

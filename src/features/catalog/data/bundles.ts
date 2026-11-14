@@ -15,7 +15,7 @@ export const seedBundles: Bundle[] = [
   {
     slug: "weekday-breakfast-bundle",
     title: "Weekday Breakfast Bundle",
-    subtitle: "Milk, sourdough, eggs, berries and coffee — five mornings, one basket.",
+    subtitle: "Milk, sourdough, eggs, berries and coffee — five mornings, one cart.",
     itemSlugs: [
       "fresh-whole-milk",
       "wild-yeast-sourdough",
@@ -69,8 +69,8 @@ export const seedBundles: Bundle[] = [
     sortOrder: 3,
   },
   {
-    slug: "sunday-roast-basket",
-    title: "Sunday Roast Basket",
+    slug: "sunday-roast-cart",
+    title: "Sunday Roast Cart",
     subtitle: "Free-range chicken, rainbow carrots, onions and churned butter.",
     itemSlugs: [
       "free-range-chicken-breast",

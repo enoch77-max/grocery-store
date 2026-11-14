@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { claimGuestOrders, clientKey, createSession, hashPassword, rateLimit } from "@/lib/auth";
-import { getOrCreateCartToken, linkCartToUser } from "@/lib/cart-server";
+import { resolveCartToken, linkCartToUser } from "@/lib/cart-server";
 import { ensureDemoAccount } from "@/lib/demo-account";
 import { persistDemoIdentity, resolveDemoAccount } from "@/lib/demo";
 import { ensureConfiguredAccounts } from "@/lib/configured-accounts";
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     }
 
     await claimGuestOrders(user.id, user.email);
-    const cartToken = await getOrCreateCartToken(request);
+    const cartToken = await resolveCartToken(request);
     await linkCartToUser(cartToken, user.id);
     const token = await createSession(user.id, request.headers.get("user-agent") ?? "");
 

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "@/components/session-provider";
 import type { StoreSettings } from "@/lib/admin";
 
 export function SettingsForm({ initialSettings }: { initialSettings: StoreSettings }) {
+  const { authFetch } = useSession();
   const [settings, setSettings] = useState(initialSettings);
   const [deliveryFee, setDeliveryFee] = useState((initialSettings.deliveryFeeCents / 100).toFixed(2));
   const [threshold, setThreshold] = useState((initialSettings.freeDeliveryThresholdCents / 100).toFixed(2));
@@ -14,9 +16,8 @@ export function SettingsForm({ initialSettings }: { initialSettings: StoreSettin
     setBusy(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/settings", {
+      const response = await authFetch("/api/admin/settings", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
       const data = (await response.json()) as {
@@ -96,7 +97,7 @@ export function SettingsForm({ initialSettings }: { initialSettings: StoreSettin
           </label>
         </div>
         <p className="mt-1 text-[10.5px] text-ink-soft">
-          These values are recorded now and will be wired into live basket pricing in the next release.
+          These values are recorded now and will be wired into live cart pricing in the next release.
         </p>
       </section>
 

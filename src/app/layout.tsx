@@ -12,6 +12,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { ToastStack } from "@/components/toast-stack";
 import { MobileUiProvider } from "@/components/mobile-ui-provider";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { ScrollManager } from "@/components/scroll-manager";
+import { PageTransition } from "@/components/page-transition";
 
 // Fonts are self-hosted so builds never depend on a network call to Google.
 const jakarta = localFont({
@@ -61,11 +63,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <CartProvider>
               <DeliveryProvider>
                 <MobileUiProvider>
+                  {/* Owns every scroll decision: instant top on navigation,
+                      restore on back/forward, smooth for same-page anchors. */}
+                  <ScrollManager />
                   {/* pb-tabbar keeps the whole document (footer included) clear of
                     the phone-only bottom navigation. */}
                   <div className="pb-tabbar flex min-h-[100dvh] flex-col">
                     <SiteHeader />
-                    <main className="flex-1">{children}</main>
+                    <main className="flex-1">
+                      <PageTransition>{children}</PageTransition>
+                    </main>
                     <SiteFooter />
                   </div>
                   <MobileTabBar />

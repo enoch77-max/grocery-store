@@ -52,7 +52,7 @@ function SavedList() {
           }
           className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-3.5 text-[11.5px] font-bold text-white hover:bg-brand-deep disabled:opacity-50"
         >
-          Add all to basket <ArrowRightIcon className="h-3.5 w-3.5" />
+          Add all to cart <ArrowRightIcon className="h-3.5 w-3.5" />
         </button>
       </div>
 
@@ -116,7 +116,7 @@ function SavedList() {
         </>
       )}
       <p className="text-[10.5px] text-ink-soft">
-        Saved items are stored on your account, not in your basket. Prices reflect today&apos;s store.
+        Saved items are stored on your account, not in your cart. Prices reflect today&apos;s store.
       </p>
     </>
   );

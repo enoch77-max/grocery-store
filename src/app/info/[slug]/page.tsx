@@ -19,7 +19,7 @@ const PAGES: Record<string, InfoPage> = {
     sections: [
       {
         heading: "What we store",
-        body: "Your name, email, phone (optional), delivery address and order history. Your basket is linked to an anonymous, httpOnly cookie so it survives a page refresh for up to 60 days.",
+        body: "Your name, email, phone (optional), delivery address and order history. Your cart is linked to an anonymous, httpOnly cookie so it survives a page refresh for up to 60 days.",
       },
       {
         heading: "What we don't store",
@@ -27,7 +27,7 @@ const PAGES: Record<string, InfoPage> = {
       },
       {
         heading: "Your controls",
-        body: "Clear your basket at any time from the basket drawer. Clearing cookies removes the basket link immediately. Order history is retained only to support freshness refunds.",
+        body: "Clear your cart at any time from the cart drawer. Clearing cookies removes the cart link immediately. Order history is retained only to support freshness refunds.",
       },
     ],
   },
@@ -38,11 +38,11 @@ const PAGES: Record<string, InfoPage> = {
     sections: [
       {
         heading: "Prices and offers",
-        body: "Prices include tax. Multi-buy savings are shown against our own usual prices and are applied automatically in the basket. One promo code per order; codes can't be combined with another code but do stack with multi-buys and free delivery.",
+        body: "Prices include tax. Multi-buy savings are shown against our own usual prices and are applied automatically in the cart. One promo code per order; codes can't be combined with another code but do stack with multi-buys and free delivery.",
       },
       {
         heading: "Delivery",
-        body: "Delivery is free on baskets over $35, otherwise a flat $3.99. Express slots are subject to driver availability in your postcode. If we miss your chosen slot, delivery is refunded.",
+        body: "Delivery is free on carts over $35, otherwise a flat $3.99. Express slots are subject to driver availability in your postcode. If we miss your chosen slot, delivery is refunded.",
       },
       {
         heading: "Freshness guarantee",
@@ -62,11 +62,11 @@ const PAGES: Record<string, InfoPage> = {
     sections: [
       {
         heading: "Keyboard support",
-        body: "Press ⌘K or Ctrl+K (or /) anywhere to open search. Use arrow keys to move through results and Enter to open one. Escape closes search, the basket drawer and every dialog.",
+        body: "Press ⌘K or Ctrl+K (or /) anywhere to open search. Use arrow keys to move through results and Enter to open one. Escape closes search, the cart drawer and every dialog.",
       },
       {
         heading: "Screen readers",
-        body: "Interactive controls carry descriptive labels, quantity changes and add-to-basket confirmations are announced politely, and the basket drawer traps focus correctly.",
+        body: "Interactive controls carry descriptive labels, quantity changes and add-to-cart confirmations are announced politely, and the cart drawer traps focus correctly.",
       },
       {
         heading: "Tell us what to fix",

@@ -73,7 +73,7 @@ export function AccountMenu({
                 <div className="px-2 py-1.5">
                   <p className="text-[12.5px] font-bold text-ink">Guest shopper</p>
                   <p className="text-[10.5px] leading-relaxed text-ink-soft">
-                    Your basket saves automatically — no sign-in required to check out.
+                    Your cart saves automatically — no sign-in required to check out.
                   </p>
                 </div>
                 <div className="my-1 h-px bg-line/70" />

@@ -4,15 +4,42 @@ import { db } from "@/db";
 import { carts } from "@/db/schema";
 
 export const CART_COOKIE = "fresco_cart";
+export const CLIENT_CART_COOKIE = "fresco_cart_js";
 export const CART_HEADER = "x-cart-token";
 export const MAX_QTY = 20;
+
+export function sanitiseCartToken(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length < 6 || trimmed.length > 128) return null;
+  if (!/^[A-Za-z0-9._:-]+$/.test(trimmed)) return null;
+  return trimmed;
+}
 
 export async function cookieToken() {
   try {
     const store = await cookies();
-    return store.get(CART_COOKIE)?.value ?? null;
+    return (
+      sanitiseCartToken(store.get(CART_COOKIE)?.value) ??
+      sanitiseCartToken(store.get(CLIENT_CART_COOKIE)?.value) ??
+      null
+    );
   } catch {
     return null;
+  }
+}
+
+export async function cookieTokens(): Promise<string[]> {
+  try {
+    const store = await cookies();
+    const out: string[] = [];
+    const primary = sanitiseCartToken(store.get(CART_COOKIE)?.value);
+    if (primary) out.push(primary);
+    const secondary = sanitiseCartToken(store.get(CLIENT_CART_COOKIE)?.value);
+    if (secondary) out.push(secondary);
+    return out;
+  } catch {
+    return [];
   }
 }
 
@@ -31,34 +58,70 @@ export async function writeCartCookie(token: string) {
       });
     }
   } catch {
-    // cookie writing is best-effort; the header/localStorage path still works
+    // cookie writing is best-effort; query/body/header paths still work
   }
 }
 
 /**
- * Every token that could identify this shopper's basket. The browser can hold
- * up to two (the localStorage header and the httpOnly cookie) and they can drift
- * apart when storage is blocked, cleared or partitioned. Rather than trusting
- * one and risking an empty basket, we resolve all of them and pick the cart that
- * actually has items.
+ * Every token that could identify this shopper's cart.
+ *
+ * Preview proxies (arena.ai / e2b edge) can strip custom `x-*` headers and
+ * cross-origin iframes can block third-party cookies. Reading from URL query
+ * params (`?cartToken=...`) and JSON bodies (`{ cartToken }`) in addition to
+ * headers and cookies guarantees the cart token always reaches the server.
  */
-export async function getCartCandidates(request?: Request): Promise<string[]> {
+export async function getCartCandidates(
+  request?: Request,
+  extraTokens: Array<unknown> = [],
+): Promise<string[]> {
   const candidates: string[] = [];
-  const header = request?.headers.get(CART_HEADER)?.trim();
-  if (header) candidates.push(header);
-  const cookie = await cookieToken();
-  if (cookie) candidates.push(cookie);
-  return [...new Set(candidates)];
+  const push = (raw: unknown) => {
+    const clean = sanitiseCartToken(raw);
+    if (clean && !candidates.includes(clean)) candidates.push(clean);
+  };
+
+  for (const extra of extraTokens) push(extra);
+
+  if (request) {
+    try {
+      const url = new URL(request.url, "http://localhost");
+      push(url.searchParams.get("cartToken"));
+    } catch {
+      // ignore malformed URL
+    }
+
+    push(request.headers.get(CART_HEADER));
+
+    // Non-destructively inspect unread JSON bodies so callers that resolve the
+    // token before reading `request.json()` still see `body.cartToken`.
+    const method = request.method?.toUpperCase();
+    const contentType = request.headers.get("content-type") ?? "";
+    if (
+      !request.bodyUsed &&
+      (method === "POST" || method === "PATCH" || method === "DELETE") &&
+      contentType.includes("application/json")
+    ) {
+      const parsed = (await request
+        .clone()
+        .json()
+        .catch(() => null)) as { cartToken?: unknown } | null;
+      push(parsed?.cartToken);
+    }
+  }
+
+  for (const fromCookie of await cookieTokens()) push(fromCookie);
+
+  return candidates;
 }
 
-/** Backwards-compatible single-token read (header first, then cookie). */
+/** Backwards-compatible single-token read. */
 export async function readCartToken(request?: Request) {
   const candidates = await getCartCandidates(request);
   return candidates[0] ?? null;
 }
 
-export async function getOrCreateCartToken(request?: Request) {
-  const candidates = await getCartCandidates(request);
+export async function getOrCreateCartToken(request?: Request, extraTokens: Array<unknown> = []) {
+  const candidates = await getCartCandidates(request, extraTokens);
   const token = candidates[0] ?? crypto.randomUUID();
   await writeCartCookie(token);
   return token;

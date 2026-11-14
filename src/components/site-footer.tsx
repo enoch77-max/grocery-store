@@ -117,7 +117,7 @@ export async function SiteFooter() {
               <span className="rounded bg-lime px-1.5 py-0.5 text-[11px] font-extrabold text-brand-deep">
                 FRESH10
               </span>{" "}
-              on baskets over $60.
+              on carts over $60.
             </p>
             <Link
               href="/offers"

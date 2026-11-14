@@ -14,7 +14,7 @@ type SeedProduct = Omit<Product, "id" | "isOrganic" | "isVegan" | "isBestseller"
 export const seedCoupons: Coupon[] = [
   {
     code: "FRESH10",
-    description: "$10 off baskets over $60",
+    description: "$10 off carts over $60",
     kind: "fixed",
     percentOff: null,
     valueCents: 1000,
@@ -22,7 +22,7 @@ export const seedCoupons: Coupon[] = [
   },
   {
     code: "SAVE15",
-    description: "15% off baskets over $40",
+    description: "15% off carts over $40",
     kind: "percent",
     percentOff: 15,
     valueCents: null,
@@ -30,7 +30,7 @@ export const seedCoupons: Coupon[] = [
   },
   {
     code: "FREEDEL",
-    description: "Free delivery on baskets over $25",
+    description: "Free delivery on carts over $25",
     kind: "delivery",
     percentOff: null,
     valueCents: null,

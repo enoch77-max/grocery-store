@@ -12,7 +12,7 @@ export type PickedItem = { productId: number; quantity: number; product?: Produc
  * Catalog picker for a recurring list.
  *
  * One search field (debounced, same `/api/search` the storefront uses) plus a
- * short "popular" list so a customer can build a basket without typing at all.
+ * short "popular" list so a customer can build a cart without typing at all.
  * Quantities are steppers — no numeric keyboard, no modal per item.
  */
 export function CatalogPicker({

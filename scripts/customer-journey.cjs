@@ -39,22 +39,22 @@ const accountOrders = (page) =>
   console.log("1. demo one-click sign-in ->", page.url().replace(B, ""), "| header:", (await page.locator("header").innerText()).includes("Jordan"));
 
   await page.goto(`${B}/category/fresh-produce`, { waitUntil: "networkidle" });
-  await page.locator('button:has-text("Add to basket")').first().click();
+  await page.locator('button:has-text("Add to cart")').first().click();
   await page.waitForTimeout(1000);
   await page.goto(`${B}/product/wild-yeast-sourdough`, { waitUntil: "networkidle" });
-  await page.click('button:has-text("Add to basket")');
+  await page.click('button:has-text("Add to cart")');
   await page.waitForTimeout(1200);
-  await page.click('button[aria-label="Open basket"]');
+  await page.click('button[aria-label="Open cart"]');
   await page.waitForTimeout(700);
   const drawer = await page.locator("aside").innerText();
-  console.log("2. basket items parsed:", (drawer.match(/(\d+) items/) || [])[0] || "n/a", "| subtotal:", drawer.includes("Subtotal"));
+  console.log("2. cart items parsed:", (drawer.match(/(\d+) items/) || [])[0] || "n/a", "| subtotal:", drawer.includes("Subtotal"));
 
   await page.click("text=Have a promo code?");
   await page.fill('input[placeholder="FRESH10"]', "SAVE15");
   await page.click('button:has-text("Apply")');
   await page.waitForTimeout(1200);
   const drawerAfterCoupon = await page.locator("aside").innerText();
-  console.log("3. coupon applied or saved:", /SAVE15 applied|saved to your basket/.test(drawerAfterCoupon));
+  console.log("3. coupon applied or saved:", /SAVE15 applied|saved to your cart/.test(drawerAfterCoupon));
 
   await page.locator('aside a[href="/checkout"]').click();
   await page.waitForTimeout(2000);
@@ -75,12 +75,12 @@ const accountOrders = (page) =>
 
   const confirmation = await page.locator("main").innerText();
   console.log("6a. tracking page:", confirmation.includes("confirmed"), "| timeline:", confirmation.includes("Packed fresh"), "| item:", confirmation.includes("Sourdough"));
-  console.log("6b. basket cleared in header:", (await page.locator("header").innerText()).includes("$0.00"));
+  console.log("6b. cart cleared in header:", (await page.locator("header").innerText()).includes("$0.00"));
 
   await page.goto(`${B}/checkout`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1800);
   const afterOrder = await page.locator("main").innerText();
-  console.log("7. checkout after order -> empty state:", afterOrder.includes("Nothing to check out yet"), "| false error absent:", !afterOrder.includes("Your basket is empty."));
+  console.log("7. checkout after order -> empty state:", afterOrder.includes("Nothing to check out yet"), "| false error absent:", !afterOrder.includes("Your cart is empty."));
 
   await page.goto(`${B}/account/orders`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1600);
@@ -91,7 +91,7 @@ const accountOrders = (page) =>
 
   await page.click('button:has-text("Reorder these items")');
   await page.waitForTimeout(2200);
-  console.log("8b. reorder opened basket:", (await page.locator("aside").count()) > 0);
+  console.log("8b. reorder opened cart:", (await page.locator("aside").count()) > 0);
   await page.keyboard.press("Escape");
 
   await page.goto(`${B}/product/organic-bananas`, { waitUntil: "networkidle" });
@@ -109,7 +109,7 @@ const accountOrders = (page) =>
   await mobile.click("text=Sign in with the demo account");
   await mobile.waitForTimeout(2200);
   await mobile.goto(`${B}/product/organic-bananas`, { waitUntil: "networkidle" });
-  await mobile.click('button:has-text("Add to basket")');
+  await mobile.click('button:has-text("Add to cart")');
   await mobile.waitForTimeout(1200);
   await mobile.goto(`${B}/checkout`, { waitUntil: "networkidle" });
   await mobile.waitForTimeout(1800);

@@ -112,8 +112,8 @@ fallback that **modern browsers never download**. Counting only executed scripts
 
 Further cuts made after correcting the measurement:
 
-- **Basket drawer is now lazy** (`components/lazy-cart-drawer.tsx`): the module is
-  fetched the first time the basket is opened, not on page load. −1.6 KB.
+- **Cart drawer is now lazy** (`components/lazy-cart-drawer.tsx`): the module is
+  fetched the first time the cart is opened, not on page load. −1.6 KB.
 - **Search overlay and aisle sheet are lazy** in the header: their chunks load on
   first open only. −2.8 KB.
 - Verified in a real browser that all three still open: cart drawer ✓, search sheet

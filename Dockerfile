@@ -13,7 +13,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # DATABASE_URL is only needed at runtime; a placeholder keeps the build hermetic.
-ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build NEXT_STANDALONE=1
 RUN npm run build
 
 # ---------- runtime ----------

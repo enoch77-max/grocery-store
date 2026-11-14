@@ -10,7 +10,7 @@ import { ArrowRightIcon } from "@/components/icons";
  * One navigation model, not three.
  *
  * The account used to offer the same destinations from a tab bar, a shortcut grid
- * and a sidebar, plus basket/sign-out buttons that duplicated the site tab bar.
+ * and a sidebar, plus cart/sign-out buttons that duplicated the site tab bar.
  * Now there is a single compact nav: a swipeable pill rail under the header on
  * phones (a sidebar on desktop). The overview page alone shows a plain list of
  * destinations instead, because that is the page whose job is "where can I go".

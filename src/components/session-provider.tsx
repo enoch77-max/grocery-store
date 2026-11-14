@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { previewEdgeMessage } from "@/lib/preview-edge";
+import { readToken as readCartToken, withCartTokenUrl } from "@/features/cart/lib/cart-storage";
 
 export type SessionUser = {
   id: number;
@@ -71,28 +72,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const saveToken = useCallback((next: string | null) => {
     tokenRef.current = next;
     setToken(next);
-    try {
-      if (next) window.localStorage.setItem(TOKEN_KEY, next);
-      else window.localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      // ignore
+    for (const store of ["localStorage", "sessionStorage"] as const) {
+      try {
+        if (next) window[store].setItem(TOKEN_KEY, next);
+        else window[store].removeItem(TOKEN_KEY);
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
   const authFetch = useCallback(async (input: string, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     if (!headers.has("Content-Type") && init?.body) headers.set("Content-Type", "application/json");
-    if (tokenRef.current) headers.set("x-session-token", tokenRef.current);
-    // Account actions such as reorder mutate the basket, so they must carry the
-    // same cart token the storefront reads. Without this the server writes to a
-    // different cart and the UI appears empty.
-    try {
-      const cartToken = window.localStorage.getItem(CART_TOKEN_KEY);
-      if (cartToken) headers.set("x-cart-token", cartToken);
-    } catch {
-      // storage unavailable — the cookie still identifies the basket
+    let url = input;
+    if (tokenRef.current) {
+      headers.set("x-session-token", tokenRef.current);
+      headers.set("Authorization", `Bearer ${tokenRef.current}`);
+      url += `${url.includes("?") ? "&" : "?"}sessionToken=${encodeURIComponent(tokenRef.current)}`;
     }
-    return fetch(input, { ...init, headers, cache: "no-store" });
+    // Account actions such as reorder mutate the cart, so they must carry the
+    // same cart token the storefront reads over query + header.
+    const cartToken = readCartToken();
+    if (cartToken) {
+      headers.set("x-cart-token", cartToken);
+      url = withCartTokenUrl(url, cartToken);
+    }
+    return fetch(url, { ...init, headers, cache: "no-store" });
   }, []);
 
   const refresh = useCallback(async () => {
@@ -100,15 +106,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let stored = tokenRef.current;
     if (!stored) {
       try {
-        stored = window.localStorage.getItem(TOKEN_KEY);
+        stored = window.localStorage.getItem(TOKEN_KEY) ?? window.sessionStorage.getItem(TOKEN_KEY);
       } catch {
         stored = null;
       }
     }
     try {
       const headers = new Headers();
-      if (stored) headers.set("x-session-token", stored);
-      const response = await fetch("/api/auth/me", { headers, cache: "no-store" });
+      let meUrl = "/api/auth/me";
+      if (stored) {
+        headers.set("x-session-token", stored);
+        headers.set("Authorization", `Bearer ${stored}`);
+        meUrl += `?sessionToken=${encodeURIComponent(stored)}`;
+      }
+      const response = await fetch(meUrl, { headers, cache: "no-store" });
       const data = (await response.json().catch(() => null)) as { user?: SessionUser | null } | null;
 
       // A sign-in or sign-out happened while this was in flight: its answer is
@@ -142,10 +153,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
-      const response = await fetch("/api/auth/login", {
+      const cartToken = readCartToken();
+      const response = await fetch(withCartTokenUrl("/api/auth/login", cartToken), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        headers: {
+          "Content-Type": "application/json",
+          ...(cartToken ? { "x-cart-token": cartToken } : {}),
+        },
+        body: JSON.stringify({ email, password, cartToken }),
       });
       const data = (await response.json().catch(() => null)) as {
         user?: SessionUser;
@@ -173,10 +188,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       marketingOptIn: boolean,
       phone = "",
     ): Promise<AuthResult> => {
-      const response = await fetch("/api/auth/register", {
+      const cartToken = readCartToken();
+      const response = await fetch(withCartTokenUrl("/api/auth/register", cartToken), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, phone, marketingOptIn }),
+        headers: {
+          "Content-Type": "application/json",
+          ...(cartToken ? { "x-cart-token": cartToken } : {}),
+        },
+        body: JSON.stringify({ name, email, password, phone, marketingOptIn, cartToken }),
       });
       const data = (await response.json().catch(() => null)) as {
         user?: SessionUser;
@@ -197,7 +216,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const loginDemo = useCallback(async (): Promise<AuthResult> => {
-    const response = await fetch("/api/auth/demo", { method: "POST" });
+    const cartToken = readCartToken();
+    const response = await fetch(withCartTokenUrl("/api/auth/demo", cartToken), {
+      method: "POST",
+      headers: cartToken ? { "x-cart-token": cartToken } : undefined,
+    });
     const data = (await response.json().catch(() => null)) as {
       user?: SessionUser;
       token?: string;

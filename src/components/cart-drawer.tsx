@@ -30,7 +30,7 @@ export function CartDrawer() {
     add,
     isPending,
     restoreCount,
-    restoreBasket,
+    restoreCart,
   } = useCart();
   const [couponOpen, setCouponOpen] = useState(false);
   const [code, setCode] = useState("");
@@ -61,7 +61,7 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-[85]">
       <button
         type="button"
-        aria-label="Close basket"
+        aria-label="Close cart"
         className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]"
         onClick={closeCart}
       />
@@ -71,14 +71,14 @@ export function CartDrawer() {
         className="animate-drawer absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[26px] bg-cream shadow-[0_-24px_60px_-30px_rgba(19,38,29,0.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:max-h-none sm:w-full sm:max-w-[430px] sm:rounded-none sm:shadow-[0_0_120px_-20px_rgba(19,38,29,0.6)]"
         role="dialog"
         aria-modal="true"
-        aria-label="Your basket"
+        aria-label="Your cart"
       >
         <div className="shrink-0 border-b border-line/80 bg-cream/95 px-4 pb-3 pt-2 backdrop-blur sm:px-5 sm:pt-4">
           <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="font-display text-[20px] font-semibold leading-none tracking-tight sm:text-[22px]">
-                Your basket
+                Your cart
               </h2>
               <p className="mt-1 text-[11px] font-medium text-ink-soft">
                 {cart?.itemCount
@@ -90,7 +90,7 @@ export function CartDrawer() {
               type="button"
               onClick={closeCart}
               className="press tap-xl -mr-1 grid shrink-0 place-items-center rounded-full bg-white text-ink hover:bg-cream-deep"
-              aria-label="Close basket"
+              aria-label="Close cart"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -146,22 +146,22 @@ export function CartDrawer() {
                     Welcome back
                   </p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
-                    We kept your last basket of {restoreCount} item{restoreCount === 1 ? "" : "s"}. Restore it
+                    We kept your last cart of {restoreCount} item{restoreCount === 1 ? "" : "s"}. Restore it
                     in one tap — prices update automatically.
                   </p>
                   <button
                     type="button"
-                    onClick={() => void restoreBasket()}
+                    onClick={() => void restoreCart()}
                     className="press mt-2 flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-brand text-[11.5px] font-bold text-white hover:bg-brand-deep"
                   >
-                    <PlusIcon className="h-3.5 w-3.5" /> Restore my basket
+                    <PlusIcon className="h-3.5 w-3.5" /> Restore my cart
                   </button>
                 </div>
               ) : null}
               <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-3xl">
                 🧺
               </div>
-              <h3 className="mt-3 font-display text-xl font-semibold">A basket this empty is a shame</h3>
+              <h3 className="mt-3 font-display text-xl font-semibold">A cart this empty is a shame</h3>
               <p className="mx-auto mt-1.5 max-w-[260px] text-[12.5px] leading-relaxed text-ink-soft">
                 Add a few essentials and we&apos;ll get them to your door in under 30 minutes.
               </p>
@@ -278,7 +278,7 @@ export function CartDrawer() {
                     ) : null}
                     <p className="mt-2 text-[10.5px] text-ink-soft">
                       Try <span className="font-bold text-ink">FRESH10</span> for $10 off $60 — the code is
-                      saved and applies automatically once your basket qualifies.
+                      saved and applies automatically once your cart qualifies.
                     </p>
                   </>
                 )}

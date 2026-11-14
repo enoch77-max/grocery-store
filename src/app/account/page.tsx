@@ -9,6 +9,7 @@ import { ActiveDelivery } from "@/components/account/active-delivery";
 import { useSession } from "@/components/session-provider";
 import { useSaved } from "@/components/saved-provider";
 import { useCart } from "@/components/cart-provider";
+import { storeToken } from "@/features/cart/lib/cart-storage";
 import { formatMoney } from "@/lib/format";
 import { isActiveOrder, normaliseOrderStatus, ORDER_STATUS_LABELS } from "@/lib/order-types";
 import {
@@ -58,9 +59,9 @@ function Overview() {
       const response = await authFetch(`/api/orders/${orderNumber}/reorder`, { method: "POST" });
       const data = (await response.json().catch(() => null)) as { error?: string; cartToken?: string } | null;
       if (!response.ok) throw new Error(data?.error ?? "Could not add those items");
-      if (data?.cartToken) window.localStorage.setItem("fresco:cart-token", data.cartToken);
+      if (data?.cartToken) storeToken(data.cartToken);
       await refreshCart();
-      setNotice("Added to your basket");
+      setNotice("Added to your cart");
       await reload();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not add those items");
@@ -106,7 +107,7 @@ function Overview() {
             <div className="px-4 py-7 text-center">
               <p className="text-[13px] font-bold text-ink">No orders yet</p>
               <p className="mx-auto mt-1 max-w-[260px] text-[11.5px] leading-relaxed text-ink-soft">
-                Your first basket takes about 30 seconds. Start with this week&apos;s produce.
+                Your first cart takes about 30 seconds. Start with this week&apos;s produce.
               </p>
               <Link
                 href="/category/fresh-produce"
@@ -166,7 +167,7 @@ function Overview() {
                       onClick={() => void reorder(order.orderNumber)}
                       disabled={busyOrder === order.orderNumber}
                       className="press inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-3 text-[11px] font-bold text-ink hover:border-brand hover:text-brand disabled:opacity-60"
-                      aria-label={`Add the items from order ${order.orderNumber} to your basket`}
+                      aria-label={`Add the items from order ${order.orderNumber} to your cart`}
                     >
                       <RefreshIcon className="h-3.5 w-3.5" />
                       {busyOrder === order.orderNumber ? "Adding…" : "Reorder"}
@@ -179,12 +180,12 @@ function Overview() {
         </section>
       </div>
       <div className="space-y-3">
-        {/* 3 — basket: one compact line, only when there is something in it */}
+        {/* 3 — cart: one compact line, only when there is something in it */}
         {cartCount > 0 ? (
           <section className="flex items-center gap-3 rounded-2xl bg-[#13261d] px-4 py-3 text-cream">
             <div className="min-w-0 flex-1">
               <p className="text-[12.5px] font-bold">
-                {cartCount} item{cartCount === 1 ? "" : "s"} in your basket
+                {cartCount} item{cartCount === 1 ? "" : "s"} in your cart
               </p>
               <p className="text-[10.5px] text-cream/70">
                 {formatMoney(cart?.subtotalCents ?? 0)}

@@ -20,6 +20,7 @@ type OrderPayload = {
   paymentMethod?: string;
   notes?: string;
   checkoutId?: string;
+  cartToken?: string;
 };
 
 export async function POST(request: Request) {
@@ -49,14 +50,13 @@ export async function POST(request: Request) {
     }
   }
 
-  // Resolve across every token this browser holds. A basket that exists in
-  // either storage location (cookie or localStorage) is always found here.
-  const { cart, token } = await resolveCartForRequest(request);
+  // Resolve across every token this browser holds (query param, body, header, cookie).
+  const { cart, token } = await resolveCartForRequest(request, null, [body.cartToken]);
   if (!token || !cart.lines.length) {
     return Response.json(
       {
-        error: "This basket was already checked out, so there's nothing left to order.",
-        code: "EMPTY_BASKET",
+        error: "This cart was already checked out, so there's nothing left to order.",
+        code: "EMPTY_CART",
         cart,
       },
       { status: 409 },

@@ -11,7 +11,7 @@ import { AisleIcon, CartIcon, HomeIcon, SearchIcon, UserIcon } from "@/component
 /**
  * Thumb-reach navigation for phones. The desktop header keeps the full aisle
  * nav; on a phone that whole job moves down here where it can be hit one-handed,
- * with the basket total pinned next to the icon so a shopper never has to open
+ * with the cart total pinned next to the icon so a shopper never has to open
  * the drawer to check where they are.
  */
 export function MobileTabBar() {
@@ -104,7 +104,7 @@ export function MobileTabBar() {
               type="button"
               onClick={openCart}
               className={`${itemBase} ${isOpen ? "text-brand-deep" : count > 0 ? "text-ink" : "text-ink-soft"}`}
-              aria-label={count > 0 ? `Basket, ${count} items, ${formatMoney(subtotal)}` : "Basket, empty"}
+              aria-label={count > 0 ? `Cart, ${count} items, ${formatMoney(subtotal)}` : "Cart, empty"}
             >
               {isOpen ? <ActiveDot /> : null}
               <span className="relative">
@@ -115,7 +115,7 @@ export function MobileTabBar() {
                   </span>
                 ) : null}
               </span>
-              <span className="tabular-nums">{count > 0 ? formatMoney(subtotal) : "Basket"}</span>
+              <span className="tabular-nums">{count > 0 ? formatMoney(subtotal) : "Cart"}</span>
             </button>
           </li>
         </ul>

@@ -7,7 +7,7 @@
 - [ ] Owner account created, password ≥ 16 chars, stored in a password manager
 - [ ] `ADMIN_EMAIL` belongs to the business, not a personal inbox
 - [ ] Replace demo catalogue with real products (dashboard → Catalogue → + New)
-- [ ] Set delivery fee + free-delivery threshold (Settings) and test a basket
+- [ ] Set delivery fee + free-delivery threshold (Settings) and test a cart
 - [ ] Replace legal pages (`/info/privacy`, `/info/terms`, `/info/accessibility`) with reviewed copy
 - [ ] Support email + phone on `/info/contact` are monitored daily
 - [ ] Backup restored once into a scratch DB (documented drill)
@@ -40,7 +40,7 @@
 
 ## Growth levers already wired
 
-- Coupons (`FRESH10`, bundles) and multi-buy savings apply automatically in the basket.
+- Coupons (`FRESH10`, bundles) and multi-buy savings apply automatically in the cart.
 - Search understands budgets and diets ("dinner under $15") — good for merchandising.
 - Bundle builder + upsells in the cart drawer increase AOV.
 - Customer list with lifetime value + marketing consent is exportable from `/admin/customers`.

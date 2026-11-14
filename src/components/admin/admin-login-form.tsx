@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "@/components/session-provider";
+import { ADMIN_ROLES, type AdminRole } from "@/lib/permissions";
 
 export function AdminLoginForm() {
   const router = useRouter();
+  const { login, refresh, logout } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -18,14 +21,11 @@ export function AdminLoginForm() {
         setBusy(true);
         setError(null);
         try {
-          const response = await fetch("/api/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password }),
-          });
-          const data = (await response.json()) as { error?: string; user?: { role?: string } };
-          if (!response.ok) throw new Error(data.error ?? "Sign in failed");
-          if (!["admin", "staff"].includes(data.user?.role ?? "")) {
+          const result = await login(email, password);
+          if (!result.ok) throw new Error(result.message || "Sign in failed");
+          const current = await refresh();
+          if (!ADMIN_ROLES.includes((current?.role ?? "") as AdminRole)) {
+            await logout();
             throw new Error("This account does not have dashboard access.");
           }
           router.replace("/admin");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSession } from "@/components/session-provider";
 import { Notice } from "@/features/recurring/ui/primitives";
 
 type EventRow = {
@@ -39,6 +40,7 @@ type Kind = (typeof KINDS)[number]["id"];
 
 /** Searchable trail of orders, reservations, charges, retries and overrides. */
 export default function AuditPage() {
+  const { authFetch } = useSession();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind>("all");
   const [events, setEvents] = useState<EventRow[]>([]);
@@ -53,7 +55,7 @@ export default function AuditPage() {
       const params = new URLSearchParams();
       if (query.trim()) params.set("q", query.trim());
       if (kind !== "all") params.set("kind", kind);
-      const response = await fetch(`/api/admin/recurring/audit?${params}`, { cache: "no-store" });
+      const response = await authFetch(`/api/admin/recurring/audit?${params}`);
       if (response.status === 403) throw new Error("no-access");
       if (!response.ok) throw new Error("load-failed");
       const body = (await response.json()) as { data?: { events?: EventRow[]; adminEntries?: AdminEntry[] } };
@@ -68,7 +70,7 @@ export default function AuditPage() {
     } finally {
       setLoading(false);
     }
-  }, [kind, query]);
+  }, [authFetch, kind, query]);
 
   useEffect(() => {
     const timer = setTimeout(() => void load(), query ? 250 : 0);

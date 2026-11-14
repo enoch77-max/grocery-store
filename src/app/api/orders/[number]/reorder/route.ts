@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/auth";
-import { addToCart, getOrCreateCartToken, linkCartToUser, resolveCart } from "@/lib/cart-server";
+import { addToCart, resolveCartToken, linkCartToUser, resolveCart } from "@/lib/cart-server";
 import { getOrderByNumber } from "@/lib/orders";
 import { getProducts } from "@/lib/store";
 
@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ num
     return Response.json({ error: "None of those items are in stock right now." }, { status: 409 });
   }
 
-  const token = await getOrCreateCartToken(request);
+  const token = await resolveCartToken(request);
   if (user) await linkCartToUser(token, user.id);
   const cart = await addToCart(token, entries);
   const availableSlugs = new Set(products.map((product) => product.slug));

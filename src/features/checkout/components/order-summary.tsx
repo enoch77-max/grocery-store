@@ -9,7 +9,7 @@ import { ArrowRightIcon, CheckIcon, LeafIcon, ShieldIcon, TruckIcon } from "@/co
 export function OrderSummary({
   cart,
   submitting,
-  staleBasket,
+  staleCart,
   couponInput,
   couponMessage,
   onCouponInput,
@@ -19,7 +19,7 @@ export function OrderSummary({
 }: {
   cart: CartState;
   submitting: boolean;
-  staleBasket: boolean;
+  staleCart: boolean;
   couponInput: string;
   couponMessage: string | null;
   onCouponInput: (value: string) => void;
@@ -27,7 +27,7 @@ export function OrderSummary({
   onRemoveCoupon: () => void;
   onSubmit: () => void;
 }) {
-  void staleBasket;
+  void staleCart;
   void couponMessage;
   void onCouponInput;
   void onApplyCoupon;

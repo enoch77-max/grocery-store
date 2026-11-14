@@ -21,6 +21,8 @@ const frameAncestors =
     // which presents as "the site won't open" and "can't sign in".
     "https://arena.ai",
     "https://*.arena.ai",
+    "https://lmarena.ai",
+    "https://*.lmarena.ai",
     "https://arena.com",
     "https://*.arena.com",
     "https://arena.site",
@@ -68,7 +70,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   /**
    * Product photography is served through Next's optimizer: AVIF/WebP, sized per
    * viewport, long-lived immutable cache. Originals are 111 KB JPEGs shown at

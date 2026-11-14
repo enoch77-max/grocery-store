@@ -62,7 +62,7 @@ export default async function OffersPage() {
             </h1>
             <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-cream/70">
               {offers.length} live banners, {coupons.length} stackable coupons and {bundles.length} curated
-              baskets. Every saving is applied in the basket before you pay — no codes to hunt down at
+              carts. Every saving is applied in the cart before you pay — no codes to hunt down at
               checkout.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -144,7 +144,7 @@ export default async function OffersPage() {
         <SectionHeading
           eyebrow="Coupon wallet"
           title="Copy a code, save at checkout"
-          subtitle="One code per basket. Coupons stack on top of multi-buy savings — never on another code."
+          subtitle="One code per cart. Coupons stack on top of multi-buy savings — never on another code."
         />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {coupons.map((coupon) => (
@@ -152,7 +152,7 @@ export default async function OffersPage() {
           ))}
         </div>
         <p className="mt-2 text-[10.5px] text-ink-soft">
-          Codes are case-insensitive and can be applied in the basket or at checkout. Try{" "}
+          Codes are case-insensitive and can be applied in the cart or at checkout. Try{" "}
           <span className="font-bold text-ink">FREE DEL</span>? It&apos;s actually{" "}
           <span className="font-bold text-ink">FREEDEL</span>.
         </p>
@@ -161,8 +161,8 @@ export default async function OffersPage() {
       <section id="bundles" className="mt-9 scroll-mt-32">
         <SectionHeading
           eyebrow="Bundle & save"
-          title="Baskets built by our buyers"
-          subtitle="Priced below the sum of their parts. Everything lands in your basket with one tap."
+          title="Carts built by our buyers"
+          subtitle="Priced below the sum of their parts. Everything lands in your cart with one tap."
           href="/category/fresh-produce"
           actionLabel="Shop the aisles"
         />
@@ -195,7 +195,7 @@ export default async function OffersPage() {
             Pick the slot that fits your day.
           </h2>
           <p className="mt-1.5 max-w-lg text-[12.5px] leading-relaxed text-ink-soft">
-            Free delivery on every basket over $35. Under that, it&apos;s a flat $3.99 — or free with code
+            Free delivery on every cart over $35. Under that, it&apos;s a flat $3.99 — or free with code
             FREEDEL on $25+. No surge pricing, no small-order fee, no membership.
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -246,7 +246,7 @@ export default async function OffersPage() {
             </p>
             <p className="mt-1 font-display text-[22px] font-semibold leading-tight">$0 → $35</p>
             <p className="text-[11px] text-ink-soft">
-              A basket of milk, eggs, sourdough and bananas lands at $10.62 — add a bundle and delivery is
+              A cart of milk, eggs, sourdough and bananas lands at $10.62 — add a bundle and delivery is
               free.
             </p>
           </div>

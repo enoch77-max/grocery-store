@@ -143,7 +143,7 @@ export function AisleMenuSheet(props: Props) {
           <div className="p-1.5">
             <p className="text-[12.5px] font-bold text-ink">Guest shopper</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
-              Your basket saves automatically — no sign-in needed to check out.
+              Your cart saves automatically — no sign-in needed to check out.
             </p>
             <div className="mt-2 flex gap-2">
               <Link

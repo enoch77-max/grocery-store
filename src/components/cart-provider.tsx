@@ -13,11 +13,11 @@ import {
 import type { CartState, Product } from "@/lib/types";
 import {
   clearSnapshot,
+  ensureClientToken,
   readSnapshot,
-  readToken,
   storeToken,
+  withCartTokenUrl,
   writeSnapshot,
-  type SnapshotItem,
 } from "@/features/cart/lib/cart-storage";
 
 type AddableProduct = Pick<Product, "id" | "name" | "imageUrl" | "unit">;
@@ -51,8 +51,8 @@ type CartContextValue = {
   pulse: number;
   cartToken: string | null;
   restoreCount: number;
-  restoreBasket: () => Promise<void>;
-  clearBasket: () => Promise<void>;
+  restoreCart: () => Promise<void>;
+  clearCart: () => Promise<void>;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -66,26 +66,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [pulse, setPulse] = useState(0);
   const [restoreCount, setRestoreCount] = useState(0);
   const tokenRef = useRef<string | null>(null);
+  const cartRef = useRef<CartState | null>(null);
   const [cartToken, setCartToken] = useState<string | null>(null);
   const seqRef = useRef(0);
+  // Serialises all cart writes so concurrent taps always carry the established
+  // token and latest cart lines.
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const activeWritesRef = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const cartHeaders = useCallback((withJson = false): HeadersInit => {
+  const getActiveToken = useCallback((): string => {
+    if (!tokenRef.current) {
+      tokenRef.current = ensureClientToken();
+    }
+    return tokenRef.current;
+  }, []);
+
+  const cartHeaders = useCallback((withJson = false, explicitToken?: string): HeadersInit => {
     const headers: Record<string, string> = {};
     if (withJson) headers["Content-Type"] = "application/json";
-    if (tokenRef.current) headers["x-cart-token"] = tokenRef.current;
+    const active = explicitToken ?? tokenRef.current;
+    if (active) headers["x-cart-token"] = active;
     return headers;
   }, []);
 
   const acceptCart = useCallback((data: { cart?: CartState; cartToken?: string | null } | null) => {
     if (data?.cartToken) {
-      // The server returns the winning token after healing cookie/localStorage
-      // drift — always adopt it so both locations stay in sync.
       tokenRef.current = data.cartToken;
       storeToken(data.cartToken);
       setCartToken(data.cartToken);
     }
     if (!data?.cart) return null;
+    cartRef.current = data.cart;
     setCart(data.cart);
     if (data.cart.lines.length) {
       writeSnapshot(data.cart.lines.map((line) => ({ productId: line.productId, quantity: line.quantity })));
@@ -97,31 +109,42 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const fetchCart = useCallback(async () => {
+    // Wait for any queued/in-flight mutation before reading so an iframe focus
+    // event fired during a tap never races an add/update.
+    await writeQueueRef.current;
+    if (activeWritesRef.current > 0) return;
+
     const seq = ++seqRef.current;
     try {
-      tokenRef.current = tokenRef.current ?? readToken();
-      const response = await fetch("/api/cart", { cache: "no-store", headers: cartHeaders() });
+      const token = getActiveToken();
+      setCartToken((prev) => prev ?? token);
+      const response = await fetch(withCartTokenUrl("/api/cart", token), {
+        cache: "no-store",
+        headers: cartHeaders(false, token),
+      });
       const data = (await response.json()) as { cart: CartState; cartToken?: string | null };
-      // Drop responses that a newer request has already superseded, otherwise a
-      // slow GET can resurrect an old, empty basket over a live one.
-      if (seq !== seqRef.current) return;
+      if (seq !== seqRef.current || activeWritesRef.current > 0) return;
       acceptCart(data);
     } catch {
       // keep whatever state we have
     } finally {
       setLoading(false);
     }
-  }, [acceptCart, cartHeaders]);
+  }, [acceptCart, cartHeaders, getActiveToken]);
 
   useEffect(() => {
+    const initial = getActiveToken();
+    setCartToken(initial);
     void fetchCart();
-  }, [fetchCart]);
+  }, [fetchCart, getActiveToken]);
 
   // Browsers restore pages from the back/forward cache with stale React state.
-  // Revalidate so the basket shown is always the basket the server has.
+  // Revalidate once idle so the cart shown matches the server.
   useEffect(() => {
     const revalidate = () => {
-      if (document.visibilityState === "visible") void fetchCart();
+      if (document.visibilityState === "visible" && activeWritesRef.current === 0) {
+        void fetchCart();
+      }
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) void fetchCart();
@@ -153,27 +176,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const mutate = useCallback(
-    async (method: "POST" | "PATCH" | "DELETE", body?: unknown, query?: string) => {
-      tokenRef.current = tokenRef.current ?? readToken();
-      seqRef.current += 1;
-      const response = await fetch(`/api/cart${query ?? ""}`, {
-        method,
-        headers: cartHeaders(true),
-        body: body ? JSON.stringify(body) : undefined,
-        cache: "no-store",
-      });
-      const data = (await response.json().catch(() => null)) as {
-        cart?: CartState;
-        cartToken?: string | null;
-      } | null;
-      const updated = acceptCart(data);
-      if (updated) {
-        setPulse((value) => value + 1);
-        return updated;
-      }
-      return null;
+    async (method: "POST" | "PATCH" | "DELETE", body?: Record<string, unknown>, query?: string) => {
+      activeWritesRef.current += 1;
+      const run = async (): Promise<CartState | null> => {
+        try {
+          const token = getActiveToken();
+          seqRef.current += 1;
+          const baseline = (cartRef.current?.lines ?? []).map((line) => ({
+            productId: line.productId,
+            quantity: line.quantity,
+          }));
+          const withBody = method === "POST" || method === "PATCH";
+          const payload = withBody ? { ...(body ?? {}), cartToken: token, baseline } : undefined;
+          const response = await fetch(withCartTokenUrl(`/api/cart${query ?? ""}`, token), {
+            method,
+            headers: cartHeaders(withBody, token),
+            body: payload ? JSON.stringify(payload) : undefined,
+            cache: "no-store",
+          });
+          const data = (await response.json().catch(() => null)) as {
+            cart?: CartState;
+            cartToken?: string | null;
+          } | null;
+          const updated = acceptCart(data);
+          if (updated) {
+            setPulse((value) => value + 1);
+            return updated;
+          }
+          return null;
+        } finally {
+          activeWritesRef.current = Math.max(0, activeWritesRef.current - 1);
+        }
+      };
+
+      const queued = writeQueueRef.current.then(run, run);
+      writeQueueRef.current = queued.then(
+        () => undefined,
+        () => undefined,
+      );
+      return queued;
     },
-    [acceptCart, cartHeaders],
+    [acceptCart, cartHeaders, getActiveToken],
   );
 
   const add = useCallback(
@@ -198,7 +241,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
         if (updated) {
           showToast({
-            name: label ?? "Bundle added to basket",
+            name: label ?? "Bundle added to cart",
             quantity: items.length,
           });
         }
@@ -235,11 +278,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const applyCoupon = useCallback(
     async (code: string) => {
-      tokenRef.current = tokenRef.current ?? readToken();
-      const response = await fetch("/api/cart/coupon", {
+      const token = getActiveToken();
+      seqRef.current += 1;
+      const response = await fetch(withCartTokenUrl("/api/cart/coupon", token), {
         method: "POST",
-        headers: cartHeaders(true),
-        body: JSON.stringify({ code }),
+        headers: cartHeaders(true, token),
+        body: JSON.stringify({ code, cartToken: token }),
         cache: "no-store",
       });
       const data = (await response.json().catch(() => null)) as {
@@ -256,15 +300,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return { ok: false, message: "Something went wrong. Try again." };
     },
-    [acceptCart, cartHeaders],
+    [acceptCart, cartHeaders, getActiveToken],
   );
 
   const removeCoupon = useCallback(async () => {
-    tokenRef.current = tokenRef.current ?? readToken();
-    const response = await fetch("/api/cart/coupon", {
+    const token = getActiveToken();
+    seqRef.current += 1;
+    const response = await fetch(withCartTokenUrl("/api/cart/coupon", token), {
       method: "DELETE",
       cache: "no-store",
-      headers: cartHeaders(),
+      headers: cartHeaders(false, token),
     });
     const data = (await response.json().catch(() => null)) as {
       cart?: CartState;
@@ -272,9 +317,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } | null;
     acceptCart(data);
     setPulse((value) => value + 1);
-  }, [acceptCart, cartHeaders]);
+  }, [acceptCart, cartHeaders, getActiveToken]);
 
-  const restoreBasket = useCallback(async () => {
+  const restoreCart = useCallback(async () => {
     const snapshot = readSnapshot();
     if (!snapshot.length) {
       setRestoreCount(0);
@@ -287,12 +332,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setRestoreCount(0);
   }, [mutate]);
 
-  const clearBasket = useCallback(async () => {
-    if (!cart) return;
-    for (const line of cart.lines) {
-      await mutate("DELETE", undefined, `?productId=${line.productId}`);
-    }
-  }, [cart, mutate]);
+  const clearCart = useCallback(async () => {
+    if (!cartRef.current?.lines.length) return;
+    await mutate("DELETE", undefined, "?all=1");
+  }, [mutate]);
 
   const quantityOf = useCallback(
     (productId: number) => cart?.lines.find((line) => line.productId === productId)?.quantity ?? 0,
@@ -323,8 +366,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       pulse,
       cartToken,
       restoreCount,
-      restoreBasket,
-      clearBasket,
+      restoreCart,
+      clearCart,
     }),
     [
       add,
@@ -341,9 +384,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quantityOf,
       remove,
       removeCoupon,
-      restoreBasket,
+      restoreCart,
       restoreCount,
-      clearBasket,
+      clearCart,
       setQuantity,
       toast,
     ],

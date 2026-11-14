@@ -56,8 +56,19 @@ export type AdminUser = {
 };
 
 async function readToken(request?: Request) {
-  const header = request?.headers.get("x-session-token");
-  if (header) return header;
+  if (request) {
+    const header = request.headers.get("x-session-token");
+    if (header) return header;
+    const auth = request.headers.get("authorization");
+    const bearer = auth?.match(/^Bearer\s+([A-Za-z0-9._:-]+)$/i)?.[1];
+    if (bearer) return bearer;
+    try {
+      const fromQuery = new URL(request.url, "http://localhost").searchParams.get("sessionToken");
+      if (fromQuery) return fromQuery;
+    } catch {
+      // ignore
+    }
+  }
   try {
     return (await cookies()).get("fresco_session")?.value ?? null;
   } catch {

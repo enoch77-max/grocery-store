@@ -54,10 +54,24 @@ export function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
+function bearerFrom(authHeader: string | null | undefined): string | null {
+  if (!authHeader) return null;
+  const match = authHeader.match(/^Bearer\s+([A-Za-z0-9._:-]+)$/i);
+  return match?.[1] ?? null;
+}
+
 async function readTokenFrom(request?: Request) {
   if (request) {
     const headerToken = request.headers.get("x-session-token");
     if (headerToken) return headerToken;
+    const bearer = bearerFrom(request.headers.get("authorization"));
+    if (bearer) return bearer;
+    try {
+      const fromQuery = new URL(request.url, "http://localhost").searchParams.get("sessionToken");
+      if (fromQuery) return fromQuery;
+    } catch {
+      // ignore
+    }
   }
   try {
     const cookieStore = await cookies();
@@ -68,7 +82,7 @@ async function readTokenFrom(request?: Request) {
   }
   try {
     const headerStore = await headers();
-    return headerStore.get("x-session-token");
+    return headerStore.get("x-session-token") ?? bearerFrom(headerStore.get("authorization"));
   } catch {
     return null;
   }

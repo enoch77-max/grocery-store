@@ -236,7 +236,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
         <SectionHeading
           eyebrow="While you wait"
           title="Restock the favourites"
-          subtitle="The items neighbours reorder most — add them to your next basket now."
+          subtitle="The items neighbours reorder most — add them to your next cart now."
           href="/search?q=bestsellers"
           actionLabel="All bestsellers"
         />

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useSession } from "@/components/session-provider";
 import { formatMoney } from "@/lib/format";
 
 type AdminOrder = {
@@ -23,6 +24,7 @@ const FLOW = ["confirmed", "packing", "on_the_way", "delivered"] as const;
 const FILTERS = ["all", ...FLOW, "cancelled"] as const;
 
 export function OrderManager({ initialOrders }: { initialOrders: AdminOrder[] }) {
+  const { authFetch } = useSession();
   const [orders, setOrders] = useState(initialOrders);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [busy, setBusy] = useState<string | null>(null);
@@ -37,9 +39,8 @@ export function OrderManager({ initialOrders }: { initialOrders: AdminOrder[] })
     setBusy(orderNumber);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/orders", {
+      const response = await authFetch("/api/admin/orders", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderNumber, status }),
       });
       const data = (await response.json()) as { ok?: boolean; error?: string; data?: { order: AdminOrder } };
