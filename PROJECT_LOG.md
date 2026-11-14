@@ -2,7 +2,7 @@
 
 - **Repository**: [https://github.com/enoch77-max/premium-grocery-e-commerce-app](https://github.com/enoch77-max/premium-grocery-e-commerce-app)
 - **Local Directory**: `D:\Websites\Website designs\E-commerce\premium-grocery-e-commerce-app`
-- **Visibility**: Public
+- **Visibility**: Private
 - **Production Branch**: `main`
 - **Stack**: Next.js 16, React 19, Tailwind CSS 4, Drizzle ORM, Docker
 
