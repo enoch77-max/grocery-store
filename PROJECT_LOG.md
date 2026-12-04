@@ -15,6 +15,21 @@ A complete, modern online grocery shopping platform with customer account contro
 
 ## Update & Commit History
 
+### [b1cf81c] — 2026-12-04 23:42:32 (+03:00)
+- **Archive Source**: `grocery-app.zip` (Security hardening, Admin Promos/Customers & Seasonal Release)
+- **Author**: `enoch77-max`
+- **Type**: Major Security Audit Fix Round, Admin Extensions & Storefront Upgrade
+- **Summary**:
+  - **Preserved Prior Features**: Smart-merged cleanly on top of `e104b8e` so verified product reviews (`product_reviews`), recently viewed rail, returning-shopper strip, guest-to-account post-order bridge, fixed household photos, and plural search remain intact (and upgraded `/api/products/[slug]/reviews` `POST` with CSRF `guardMutation`).
+  - **Comprehensive Security Hardening (`AUDIT.md` Fix Round)**:
+    - Upgraded Next.js to `16.4.6` (`0` critical advisories), added Zod schema validation with 64 KB body cap across JSON routes (`src/lib/request-schemas.ts`), fail-closed typed error handling (`src/lib/api-errors.ts`), and safe class-only logging (`src/lib/safe-log.ts`).
+    - Added PostgreSQL-backed rate limiting (`rate_limit_counters`, `src/lib/rate-limit.ts`) for login and password resets, removed session tokens from URL query strings (`?sessionToken=`) and demo password literals from client bundles, locked `/api/auth/forgot-password` against returning inline tokens in production, enforced same-site open-redirect checks on `/login`, and enforced server-side `guardMutation` origin/CSRF validation across all mutating endpoints.
+    - Updated account deletion to scrub personal contact details across both user and historical order rows transactionally, and added customer `publicId` UUIDs (`users.public_id`).
+  - **Stripe Webhook & Admin Consoles**:
+    - Added verified Stripe webhook processing (`/api/stripe/webhook` + `stripe_events` idempotency table).
+    - Added Admin **Promos & Coupons Manager** (`/admin/promos`, `promo-manager.tsx`, `/api/admin/promos`), Admin **Customer Directory** (`customer-directory.tsx`), transactional stock restoration on order cancellations, and dynamic store-setting delivery fee/threshold displays across the homepage, footer, savings ladder, and offers page.
+  - **Seasonal Hosting Offers**: Added November/Holiday Hosting collections (`HARVEST15`, seasonal offer banners, roast & meal boxes) and out-of-stock buy button guards on product pages.
+
 ### [e104b8e] — 2026-12-04 22:49:43 (+03:00)
 - **Archive Source**: `grocery-app.zip` (Smart-merged with `d070cc7`)
 - **Author**: `enoch77-max`
