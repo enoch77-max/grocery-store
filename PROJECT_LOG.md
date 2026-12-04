@@ -15,6 +15,21 @@ A complete, modern online grocery shopping platform with customer account contro
 
 ## Update & Commit History
 
+### [e104b8e] — 2026-12-04 22:49:43 (+03:00)
+- **Archive Source**: `grocery-app.zip` (Smart-merged with `d070cc7`)
+- **Author**: `enoch77-max`
+- **Type**: Consumer-Readiness, Real Reviews, Browsing History & Bugfix Merge
+- **Summary**:
+  - **Preserved Existing Work**: Kept all scroll restoration, smooth page transition, cart persistence, multi-user cart isolation, and `"cart"` terminology updates from commit `d070cc7` intact instead of letting the older base branch overwrite them.
+  - **Verified Product Reviews**: Replaced hardcoded sample reviews with a real database-backed `product_reviews` system (`/api/products/[slug]/reviews` and `product-reviews.tsx`) that enforces verified purchases server-side before allowing ratings.
+  - **Browsing Memory ("Pick up where you left off")**: Added client-side recently viewed tracking (`src/features/recently-viewed/`) backed by `/api/products` and a horizontal rail (`recently-viewed-rail.tsx`) on both the homepage and product pages.
+  - **Returning Shopper Strip**: Added a personalized returning-shopper section on the homepage (`returning-shopper.tsx`) showing live active order status and a *Buy it again* rail from order history.
+  - **Guest-to-Account Post-Order Bridge**: Added a post-order card for guest checkouts to save order details and prefill the registration email link on `/login`.
+  - **Homepage, Carousel, Search & Catalog Fixes**:
+    - Fixed clickable hero carousel dots/arrows (`z-30` layer ordering), fixed broken household product photography, and added plural-aware search keyword stripping (so `bestsellers`, `new`, `deals` return real items).
+    - Replaced overstated multi-buy/BOGO banner claims with accurate weekly markdown/coupon/bundle wording matching real cart math.
+    - Added live catalogue-calculated social proof averages, `GroceryStore` structured data, accessibility skip-to-content link, balanced trust section, and self-healing preview owner bootstrap (`configured-accounts.ts`).
+
 ### [8d3ef11] — 2026-11-14 23:15:00 (+03:00)
 - **Archive Source**: `grocery-app.zip` (Updated build)
 - **Type**: UX & Navigation Enhancement — Scroll Management & Page Transitions
