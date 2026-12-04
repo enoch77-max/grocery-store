@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AccountOrder } from "@/components/account/data";
 import { useCart } from "@/components/cart-provider";
-import { storeToken } from "@/features/cart/lib/cart-storage";
 import { useSession } from "@/components/session-provider";
 import { formatDeliverySlot, formatMoney, plural } from "@/lib/format";
 import { ORDER_STATUS_FLOW, ORDER_STATUS_LABELS, normaliseOrderStatus } from "@/lib/order-types";
@@ -130,7 +129,7 @@ export function ActiveDelivery({ order }: { order: AccountOrder }) {
                 unavailable?: string[];
               } | null;
               if (!response.ok) throw new Error(data?.error ?? "We couldn't add those items");
-              if (data?.cartToken) storeToken(data.cartToken);
+              if (data?.cartToken) window.localStorage.setItem("fresco:cart-token", data.cartToken);
               await refreshCart();
               setDone(true);
               setNote(

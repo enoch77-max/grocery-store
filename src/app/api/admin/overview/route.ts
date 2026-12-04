@@ -1,6 +1,6 @@
-import { desc, gte, sql } from "drizzle-orm";
+import { desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auditLogs, orders, products, users } from "@/db/schema";
+import { auditLogs, coupons, orders, products, users } from "@/db/schema";
 import { getStoreSettings, withAdmin } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
@@ -10,18 +10,23 @@ export const GET = withAdmin(async () => {
   const [totals] = await db
     .select({
       orders: sql<number>`count(*)::int`,
-      revenue: sql<number>`coalesce(sum(total_cents), 0)::int`,
+      completedOrders: sql<number>`count(*) filter (where status <> 'cancelled')::int`,
+      revenue: sql<number>`coalesce(sum(total_cents) filter (where status <> 'cancelled'), 0)::int`,
       cancelled: sql<number>`count(*) filter (where status = 'cancelled')::int`,
       open: sql<number>`count(*) filter (where status not in ('delivered','cancelled'))::int`,
     })
     .from(orders);
   const [recentWindow] = await db
     .select({
-      orders: sql<number>`count(*)::int`,
-      revenue: sql<number>`coalesce(sum(total_cents), 0)::int`,
+      orders: sql<number>`count(*) filter (where status <> 'cancelled')::int`,
+      revenue: sql<number>`coalesce(sum(total_cents) filter (where status <> 'cancelled'), 0)::int`,
     })
     .from(orders)
     .where(gte(orders.createdAt, since));
+  const [activePromos] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(coupons)
+    .where(eq(coupons.active, true));
   const [customers] = await db.select({ count: sql<number>`count(*)::int` }).from(users);
   const [catalogue] = await db
     .select({
@@ -51,14 +56,16 @@ export const GET = withAdmin(async () => {
   const activity = await db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(8);
   const settings = await getStoreSettings();
 
-  const lifetime = totals ?? { orders: 0, revenue: 0, cancelled: 0, open: 0 };
+  const lifetime = totals ?? { orders: 0, completedOrders: 0, revenue: 0, cancelled: 0, open: 0 };
   const window = recentWindow ?? { orders: 0, revenue: 0 };
   return {
     settings,
     totals: {
       ...lifetime,
       customers: customers?.count ?? 0,
-      averageOrderCents: lifetime.orders > 0 ? Math.round(lifetime.revenue / lifetime.orders) : 0,
+      activePromos: activePromos?.count ?? 0,
+      averageOrderCents:
+        lifetime.completedOrders > 0 ? Math.round(lifetime.revenue / lifetime.completedOrders) : 0,
     },
     last30Days: window,
     catalogue: catalogue ?? { total: 0, active: 0, lowStock: 0, outOfStock: 0 },

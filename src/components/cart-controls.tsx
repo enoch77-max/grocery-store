@@ -18,12 +18,27 @@ export function CartControls({
   const { add, setQuantity, quantityOf, isPending } = useCart();
   const quantity = quantityOf(product.id);
   const pending = isPending(product.id);
+  const outOfStock = typeof product.stock === "number" && product.stock <= 0;
   const maxQuantity = Math.max(1, Math.min(20, product.stock ?? 20));
   const atLimit = quantity >= maxQuantity;
 
   // Phones get a taller control: 44px is the smallest reliable thumb target.
   const height = size === "lg" ? "h-13 sm:h-12" : size === "sm" ? "h-10 sm:h-8" : "h-11 sm:h-9";
   const radius = size === "lg" ? "rounded-full" : "rounded-xl";
+
+  if (outOfStock && quantity === 0) {
+    return (
+      <button
+        type="button"
+        disabled
+        className={`flex w-full ${height} cursor-not-allowed items-center justify-center ${radius} border border-line bg-cream-deep/60 ${
+          size === "lg" ? "text-[13.5px]" : "text-[11.5px]"
+        } font-bold text-ink-soft`}
+      >
+        Out of stock
+      </button>
+    );
+  }
 
   if (quantity === 0) {
     return (

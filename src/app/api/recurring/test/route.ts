@@ -8,42 +8,42 @@ import { desc } from "drizzle-orm";
 import { renderWhatsapp, type MessageEvent, type MessageParams } from "@/features/notifications/templates";
 import { getReservationItems } from "@/features/recurring/services/reservations";
 import type { PaymentChargeResult } from "@/features/recurring/types";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
+import { getAdminUser } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Deterministic test controls.
  *
- * Hard-disabled unless RECURRING_TEST_HOOKS=1, which is never set in production
- * (documented in .env.example as off). This exists so the automated suite can
- * make a payment decline, freeze time, and drive the scheduler without a network
- * gateway — the alternative would be faking the charge, which we refuse to do.
- */
-function guard() {
+  * Two independent gates (defence in depth). These controls can freeze time,
+  * force a payment decline and drive the scheduler, so:
+  *   1. the build must opt in with RECURRING_TEST_HOOKS=1 (never set on live), and
+  *   2. the caller must present the CRON_SECRET bearer token or an admin session.
+  * A leaked or mis-set flag therefore cannot open them on its own.
+  *
+  * This exists so the automated suite can exercise declines, retries and
+  * scheduling without a network gateway; the alternative would be faking a
+  * charge, which we refuse to do.
+  */
+async function guard(request: Request) {
   if (process.env.RECURRING_TEST_HOOKS !== "1") {
     return Response.json({ error: "Test hooks disabled" }, { status: 404 });
   }
+  const secret = process.env.CRON_SECRET?.trim();
+  const header = request.headers.get("authorization") ?? "";
+  if (secret && header === `Bearer ${secret}`) return null;
+  const admin = await getAdminUser(request);
+  if (!admin) return Response.json({ error: "Unauthorized" }, { status: 401 });
   return null;
 }
 
-export async function POST(request: Request) {
-  const blocked = guard();
+async function handlePOST(request: Request) {
+  const blocked = await guard(request);
   if (blocked) return blocked;
 
-  const body = (await request.json().catch(() => ({}))) as {
-    action?: string;
-    outcome?: "success" | "decline" | "expired_card" | "authentication_required" | "network";
-    productId?: number;
-    stock?: number;
-    listId?: number;
-    listIds?: number[];
-    nextRunAt?: string;
-    now?: string;
-    mode?: string;
-    params?: Record<string, string>;
-    email?: string;
-    role?: string;
-  };
+  const body = await readJson(request, "testHook");
 
   if (body.action === "set-payment-outcome") {
     const outcome = body.outcome ?? "success";
@@ -159,3 +159,5 @@ export async function POST(request: Request) {
 
   return Response.json({ error: "Unknown action" }, { status: 422 });
 }
+
+export const POST = guardMutation(handlePOST);

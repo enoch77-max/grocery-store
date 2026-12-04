@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { paymentMethods, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getPaymentProvider } from "@/features/recurring/payments/provider";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
  * collect card details in the gateway's hosted fields. Returns 503 with a kind
  * message when no gateway is configured — never a fabricated client secret.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
@@ -88,3 +89,5 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = guardMutation(handlePOST);

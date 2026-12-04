@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getBundles, getCategories, getCoupons, getOffers, getProducts } from "@/lib/store";
+import { getStoreSettings } from "@/lib/admin";
 import { deliverySlots, discountPercent, formatMoney } from "@/lib/format";
 import { MiniOfferCard } from "@/components/offer-carousel";
 import { BundleCard } from "@/components/bundle-card";
@@ -26,13 +27,16 @@ export const metadata: Metadata = {
 };
 
 export default async function OffersPage() {
-  const [offers, coupons, bundles, products, categories] = await Promise.all([
+  const [offers, coupons, bundles, products, categories, settings] = await Promise.all([
     getOffers(),
     getCoupons(),
     getBundles(),
     getProducts(),
     getCategories(),
+    getStoreSettings(),
   ]);
+  const freeLabel = formatMoney(settings.freeDeliveryThresholdCents, false);
+  const feeLabel = formatMoney(settings.deliveryFeeCents);
 
   const flashDeals = [...products]
     .filter((product) => product.compareAtCents && product.compareAtCents > product.priceCents)
@@ -88,7 +92,7 @@ export default async function OffersPage() {
                 value: formatMoney(totalSaving, false),
                 note: "across flash deals",
               },
-              { label: "Free delivery", value: "$35+", note: "no membership" },
+              { label: "Free delivery", value: `${freeLabel}+`, note: "no membership" },
               { label: "Delivery window", value: "30 min", note: "7 days a week" },
             ].map((stat) => (
               <div
@@ -195,8 +199,8 @@ export default async function OffersPage() {
             Pick the slot that fits your day.
           </h2>
           <p className="mt-1.5 max-w-lg text-[12.5px] leading-relaxed text-ink-soft">
-            Free delivery on every cart over $35. Under that, it&apos;s a flat $3.99 — or free with code
-            FREEDEL on $25+. No surge pricing, no small-order fee, no membership.
+            Free delivery on every cart over {freeLabel}. Under that, it&apos;s a flat {feeLabel} — or free
+            with code FREEDEL on $25+. No surge pricing, no small-order fee, no membership.
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {deliverySlots.map((slot) => (
@@ -244,7 +248,7 @@ export default async function OffersPage() {
             <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
               <TruckIcon className="h-4 w-4 text-brand" /> Free delivery meter
             </p>
-            <p className="mt-1 font-display text-[22px] font-semibold leading-tight">$0 → $35</p>
+            <p className="mt-1 font-display text-[22px] font-semibold leading-tight">$0 → {freeLabel}</p>
             <p className="text-[11px] text-ink-soft">
               A cart of milk, eggs, sourdough and bananas lands at $10.62 — add a bundle and delivery is
               free.

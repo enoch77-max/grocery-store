@@ -36,3 +36,6 @@ drizzle/
 # leave the agent notes and archives local
 AGENTS.md
 *.zip
+
+# security audit report — never commit or serve
+AUDIT.md

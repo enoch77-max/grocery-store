@@ -3,6 +3,9 @@ import { db } from "@/db";
 import { addresses } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { isServiceable } from "@/lib/delivery";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { HttpError } from "@/lib/api-errors";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -45,11 +48,11 @@ export async function GET(request: Request) {
   return Response.json({ addresses: rows });
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as AddressPayload;
+  const body = await readJson(request, "address");
   const { errors, clean } = validateAddress(body);
   if (Object.keys(errors).length) {
     return Response.json({ error: "Please check the highlighted fields", errors }, { status: 422 });
@@ -81,16 +84,19 @@ export async function POST(request: Request) {
   return Response.json({ address: inserted[0] });
 }
 
-export async function PATCH(request: Request) {
+async function handlePATCH(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as AddressPayload & {
-    id?: number;
-    setDefault?: boolean;
-  };
+  // Shape is validated at the edge; the friendly per-field rules for a full edit
+  // stay in validateAddress below. `id` is required and must be a positive int,
+  // and ownership is re-checked against the signed-in user before any write.
+  const body = await readJson<AddressPayload & { id: number; setDefault?: boolean }>(
+    request,
+    "addressPatch",
+  );
   const id = Number(body.id);
-  if (!Number.isFinite(id)) return Response.json({ error: "Address id required" }, { status: 400 });
+  if (!Number.isFinite(id)) throw new HttpError(400, "Address id required");
 
   const owned = await db
     .select({ id: addresses.id })
@@ -129,7 +135,7 @@ export async function PATCH(request: Request) {
   return Response.json({ addresses: rows });
 }
 
-export async function DELETE(request: Request) {
+async function handleDELETE(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
   const { searchParams } = new URL(request.url);
@@ -159,3 +165,7 @@ export async function DELETE(request: Request) {
     .orderBy(asc(addresses.id));
   return Response.json({ addresses: all });
 }
+
+export const POST = guardMutation(handlePOST);
+export const PATCH = guardMutation(handlePATCH);
+export const DELETE = guardMutation(handleDELETE);

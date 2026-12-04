@@ -6,25 +6,44 @@ import { formatMoney } from "@/lib/format";
 import { ProductEditor, type AdminProduct } from "@/features/admin/components/product-editor";
 import { NewProductSheet } from "@/features/admin/components/new-product-sheet";
 
+type StockFilter = "all" | "low" | "out" | "hidden";
 
 export function ProductManager({ initialProducts }: { initialProducts: AdminProduct[] }) {
   const { authFetch } = useSession();
   const [items, setItems] = useState(initialProducts);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<StockFilter>("all");
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      low: items.filter((item) => item.stock > 0 && item.stock <= 10).length,
+      out: items.filter((item) => item.stock === 0).length,
+      hidden: items.filter((item) => !item.isActive).length,
+    }),
+    [items],
+  );
+
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
-    const list = term
-      ? items.filter((item) => `${item.name} ${item.brand} ${item.categorySlug}`.toLowerCase().includes(term))
-      : items;
-    return list.slice(0, 60);
-  }, [items, query]);
+    return items
+      .filter((item) => {
+        if (filter === "low") return item.stock > 0 && item.stock <= 10;
+        if (filter === "out") return item.stock === 0;
+        if (filter === "hidden") return !item.isActive;
+        return true;
+      })
+      .filter((item) =>
+        term ? `${item.name} ${item.brand} ${item.categorySlug}`.toLowerCase().includes(term) : true,
+      )
+      .slice(0, 80);
+  }, [filter, items, query]);
 
-  async function save(patch: Partial<AdminProduct> & { id: number }) {
+  async function save(patch: Partial<AdminProduct> & { id: number }, note = "Saved") {
     setBusy(true);
     setMessage(null);
     try {
@@ -42,7 +61,7 @@ export function ProductManager({ initialProducts }: { initialProducts: AdminProd
         const saved = data.data.product;
         setItems((prev) => prev.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)));
       }
-      setMessage("Saved");
+      setMessage(note);
       setEditing(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Save failed");
@@ -93,6 +112,29 @@ export function ProductManager({ initialProducts }: { initialProducts: AdminProd
           + New
         </button>
       </div>
+
+      <div className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+        {(
+          [
+            { id: "all", label: `All (${counts.all})` },
+            { id: "low", label: `Low stock (${counts.low})` },
+            { id: "out", label: `Out of stock (${counts.out})` },
+            { id: "hidden", label: `Unpublished (${counts.hidden})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            className={`press h-8 shrink-0 rounded-full px-3 text-[11.5px] font-bold ${
+              filter === tab.id ? "bg-ink text-cream" : "border border-line bg-white text-ink-soft"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {message ? (
         <p className="rounded-xl bg-brand-soft/60 px-3 py-2 text-[12px] font-semibold text-brand-deep">
           {message}
@@ -111,6 +153,13 @@ export function ProductManager({ initialProducts }: { initialProducts: AdminProd
             </tr>
           </thead>
           <tbody className="divide-y divide-line/70">
+            {visible.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-3 py-8 text-center text-[12px] text-ink-soft">
+                  No products match this view.
+                </td>
+              </tr>
+            ) : null}
             {visible.map((product) => (
               <tr key={product.id} className={product.isActive ? "" : "bg-cream/40"}>
                 <td className="px-3 py-2">
@@ -123,17 +172,33 @@ export function ProductManager({ initialProducts }: { initialProducts: AdminProd
                   {formatMoney(product.priceCents)}
                 </td>
                 <td className="px-3 py-2">
-                  <span
-                    className={
-                      product.stock === 0
-                        ? "font-bold text-clay"
-                        : product.stock <= 10
-                          ? "font-bold text-ink"
-                          : "text-ink-soft"
-                    }
-                  >
-                    {product.stock}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={
+                        product.stock === 0
+                          ? "font-bold text-clay"
+                          : product.stock <= 10
+                            ? "font-bold text-ink"
+                            : "text-ink-soft"
+                      }
+                    >
+                      {product.stock}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void save(
+                          { id: product.id, stock: product.stock + 10 },
+                          `Restocked ${product.name} (+10 → ${product.stock + 10})`,
+                        )
+                      }
+                      className="press rounded-md border border-line bg-cream/60 px-1.5 py-0.5 text-[10px] font-bold text-brand-deep hover:border-brand hover:bg-brand-soft disabled:opacity-50"
+                      title={`Add 10 units to ${product.name}`}
+                    >
+                      +10
+                    </button>
+                  </div>
                 </td>
                 <td className="px-3 py-2">
                   <button

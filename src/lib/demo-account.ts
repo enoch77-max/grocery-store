@@ -138,7 +138,7 @@ async function ensureDemoAccountInternal(): Promise<number | null> {
         };
 
         await seedOrder("1001", "delivered", 9, [0, 1]);
-        await seedOrder("1002", "on_the_way", 0, [2]);
+        await seedOrder("1002", "out-for-delivery", 0, [2]);
       }
     }
 

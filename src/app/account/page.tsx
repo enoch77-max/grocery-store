@@ -9,7 +9,6 @@ import { ActiveDelivery } from "@/components/account/active-delivery";
 import { useSession } from "@/components/session-provider";
 import { useSaved } from "@/components/saved-provider";
 import { useCart } from "@/components/cart-provider";
-import { storeToken } from "@/features/cart/lib/cart-storage";
 import { formatMoney } from "@/lib/format";
 import { isActiveOrder, normaliseOrderStatus, ORDER_STATUS_LABELS } from "@/lib/order-types";
 import {
@@ -59,7 +58,7 @@ function Overview() {
       const response = await authFetch(`/api/orders/${orderNumber}/reorder`, { method: "POST" });
       const data = (await response.json().catch(() => null)) as { error?: string; cartToken?: string } | null;
       if (!response.ok) throw new Error(data?.error ?? "Could not add those items");
-      if (data?.cartToken) storeToken(data.cartToken);
+      if (data?.cartToken) window.localStorage.setItem("fresco:cart-token", data.cartToken);
       await refreshCart();
       setNotice("Added to your cart");
       await reload();

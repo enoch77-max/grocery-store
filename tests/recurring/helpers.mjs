@@ -8,8 +8,12 @@
 import { BASE, assert, json } from "../http.mjs";
 
 export async function hook(action, payload = {}) {
+  // The hooks require the CRON_SECRET bearer (or an admin session) in addition to
+  // the RECURRING_TEST_HOOKS build flag, so a leaked flag cannot open them alone.
+  const secret = process.env.CRON_SECRET;
   const { status, body } = await json("/api/recurring/test", {
     method: "POST",
+    headers: secret ? { authorization: `Bearer ${secret}` } : undefined,
     body: JSON.stringify({ action, ...payload }),
   });
   if (status !== 200) throw new Error(`test hook ${action} failed: ${status} ${JSON.stringify(body)}`);

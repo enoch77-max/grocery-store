@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { savedItems } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getProducts } from "@/lib/store";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -28,14 +30,11 @@ export async function GET(request: Request) {
   });
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Sign in to save items", requiresAuth: true }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as {
-    slug?: string;
-    action?: "add" | "remove" | "toggle";
-  };
+  const body = await readJson(request, "saved");
   const slug = (body.slug ?? "").trim();
   if (!slug) return Response.json({ error: "Product slug required" }, { status: 400 });
 
@@ -55,3 +54,5 @@ export async function POST(request: Request) {
   await db.insert(savedItems).values({ userId: user.id, productSlug: slug }).onConflictDoNothing();
   return Response.json({ saved: true });
 }
+
+export const POST = guardMutation(handlePOST);

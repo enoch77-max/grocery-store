@@ -135,8 +135,12 @@ export async function getOffers(): Promise<Offer[]> {
 export async function getCoupons(): Promise<Coupon[]> {
   try {
     await ensureSeeded();
-    const rows = await db.select().from(couponsTable).orderBy(asc(couponsTable.id));
-    if (rows.length) return rows.map(mapCoupon);
+    const rows = await db
+      .select()
+      .from(couponsTable)
+      .where(eq(couponsTable.active, true))
+      .orderBy(asc(couponsTable.id));
+    return rows.map(mapCoupon);
   } catch (error) {
     console.error("getCoupons fallback", error);
   }

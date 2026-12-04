@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import {
   createContext,
   useCallback,
@@ -131,6 +133,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [acceptCart, cartHeaders, getActiveToken]);
+
+  const routePath = usePathname();
+  useEffect(() => { void fetchCart(); }, [routePath, fetchCart]);
 
   useEffect(() => {
     const initial = getActiveToken();
@@ -400,3 +405,4 @@ export function useCart() {
   if (!context) throw new Error("useCart must be used inside CartProvider");
   return context;
 }
+

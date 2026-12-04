@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { AdminUser } from "@/lib/admin";
+import { useSession } from "@/components/session-provider";
 import { MenuIcon } from "@/components/icons";
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: "📊" },
   { href: "/admin/orders", label: "Orders", icon: "📦" },
   { href: "/admin/products", label: "Catalogue", icon: "🥬" },
+  { href: "/admin/promos", label: "Promos", icon: "🏷️" },
   { href: "/admin/customers", label: "Customers", icon: "👥" },
   { href: "/admin/recurring", label: "Recurring", icon: "🔁" },
   { href: "/admin/settings", label: "Store settings", icon: "⚙️" },
@@ -18,6 +20,7 @@ const NAV = [
 export function AdminShell({ admin, children }: { admin: AdminUser; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { logout } = useSession();
   const [open, setOpen] = useState(false);
 
   return (
@@ -41,7 +44,7 @@ export function AdminShell({ admin, children }: { admin: AdminUser; children: Re
           <button
             type="button"
             onClick={async () => {
-              await fetch("/api/auth/logout", { method: "POST" });
+              await logout();
               router.replace("/admin/login");
               router.refresh();
             }}

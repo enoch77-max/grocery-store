@@ -23,7 +23,7 @@ const PAGES: Record<string, InfoPage> = {
       },
       {
         heading: "What we don't store",
-        body: "This preview store never processes real payments and never captures card numbers. Payment selection is recorded as a preference only.",
+        body: "We never store raw card numbers or CVV codes on our servers. Card tokenisation is handled exclusively by our payment provider, and cash-on-delivery orders store no payment credentials at all.",
       },
       {
         heading: "Your controls",
@@ -49,8 +49,8 @@ const PAGES: Record<string, InfoPage> = {
         body: "If an item arrives less than fresh, contact us within 48 hours of delivery and we refund that item — no photos or forms required.",
       },
       {
-        heading: "Demo notice",
-        body: "This storefront is a working demonstration. Orders are stored so you can revisit your confirmation, but no goods are dispatched and no money changes hands.",
+        heading: "Cancellations & stock",
+        body: "You can cancel an order directly from your receipt or account before it leaves our store; cancelled items return to stock immediately.",
       },
     ],
   },

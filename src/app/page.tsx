@@ -2,7 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
 import { getBundles, getCategories, getOffers, getProducts } from "@/lib/store";
-import { discountPercent } from "@/lib/format";
+import { getStoreSettings } from "@/lib/admin";
+import { discountPercent, formatMoney } from "@/lib/format";
 import { MiniOfferCard, OfferHero } from "@/components/offer-carousel";
 import { ProductRail } from "@/components/product-rail";
 import { ProductCard } from "@/components/product-card";
@@ -18,11 +19,13 @@ import { ArrowRightIcon, BoltIcon, LeafIcon, ShieldIcon, StarIcon, TruckIcon } f
 
 export const dynamic = "force-dynamic";
 
-const services = [
-  { icon: BoltIcon, title: "30-minute delivery", note: "7 days · 7am–10pm" },
-  { icon: LeafIcon, title: "Farm-fresh, always", note: "Harvested within 48h" },
-  { icon: TruckIcon, title: "Free delivery over $35", note: "No membership needed" },
-  { icon: ShieldIcon, title: "Freshness guarantee", note: "Not happy? We refund it" },
+const seasonalCollections = [
+  { label: "🍂 Holiday Hosting", href: "/offers#bundles" },
+  { label: "🍗 Roast Essentials", href: "/search?q=roast+chicken" },
+  { label: "🥖 4am Bakery", href: "/category/bakery" },
+  { label: "🧀 Cheese & Boards", href: "/search?q=cheddar" },
+  { label: "🫙 Winter Pantry", href: "/category/pantry" },
+  { label: "💰 Under $5", href: "/search?q=under+%245" },
 ];
 
 const reviews = [
@@ -47,12 +50,20 @@ const reviews = [
 ];
 
 export default async function HomePage() {
-  const [categories, products, offers, bundles] = await Promise.all([
+  const [categories, products, offers, bundles, settings] = await Promise.all([
     getCategories(),
     getProducts(),
     getOffers(),
     getBundles(),
+    getStoreSettings(),
   ]);
+  const freeLabel = formatMoney(settings.freeDeliveryThresholdCents, false);
+  const services = [
+    { icon: BoltIcon, title: "30-minute delivery", note: "7 days · 7am–10pm" },
+    { icon: LeafIcon, title: "Farm-fresh, always", note: "Harvested within 48h" },
+    { icon: TruckIcon, title: `Free delivery over ${freeLabel}`, note: "No membership needed" },
+    { icon: ShieldIcon, title: "Freshness guarantee", note: "Not happy? We refund it" },
+  ];
 
   const deals = [...products]
     .filter((product) => product.compareAtCents && product.compareAtCents > product.priceCents)
@@ -88,7 +99,7 @@ export default async function HomePage() {
     name: "Fresco",
     url: siteUrl,
     description:
-      "Fresh groceries delivered in 30 minutes. Farm-fresh produce, bakery, dairy and pantry staples with free delivery over $35.",
+      `Fresh groceries delivered in 30 minutes. Farm-fresh produce, bakery, dairy and pantry staples with free delivery over ${freeLabel}.`,
     priceRange: "$$",
     areaServed: { "@type": "City", name: "Brooklyn" },
     potentialAction: {
@@ -187,7 +198,6 @@ export default async function HomePage() {
             <Suspense fallback={null}>
               <ReturningShopper />
             </Suspense>
-
             <section className="grid gap-3 lg:grid-cols-[1.72fr_1fr]">
               <OfferHero offers={offers} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
@@ -197,9 +207,24 @@ export default async function HomePage() {
               </div>
             </section>
 
+            <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand">
+                Late Nov edit
+              </span>
+              {seasonalCollections.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="press shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-ink hover:border-brand hover:bg-brand-soft/40 hover:text-brand-deep"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+
             <section>
               <SectionHeading
-                eyebrow="Today's deals"
+                eyebrow="Holiday week markdowns"
                 title="Price drops worth a detour"
                 subtitle="Updated every morning. When they're gone, they're gone."
                 href="/offers#flash"
@@ -267,18 +292,22 @@ export default async function HomePage() {
               subtitle="The products you opened last, saved on this device."
             />
 
-            <SavingsLadder bundle={featuredBundle} />
+            <SavingsLadder
+              bundle={featuredBundle}
+              freeThresholdCents={settings.freeDeliveryThresholdCents}
+              deliveryFeeCents={settings.deliveryFeeCents}
+            />
 
             <section>
               <SectionHeading
-                eyebrow="Bundle & save"
-                title="One tap. A whole meal sorted."
-                subtitle="Curated carts priced below the sum of their parts — add every item at once."
+                eyebrow="November Hosting & Meal Boxes"
+                title="One tap. The whole table sorted."
+                subtitle="Holiday roast boxes, cheese boards and weekday staples — bundle savings built in."
                 href="/offers#bundles"
                 actionLabel="All bundles"
               />
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {bundles.map((bundle) => (
+                {bundles.slice(0, 4).map((bundle) => (
                   <BundleCard key={bundle.slug} bundle={bundle} />
                 ))}
               </div>
@@ -354,9 +383,9 @@ export default async function HomePage() {
                     <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
                       Free delivery threshold
                     </p>
-                    <p className="mt-1 font-display text-[22px] font-semibold leading-none">$35</p>
+                    <p className="mt-1 font-display text-[22px] font-semibold leading-none">{freeLabel}</p>
                     <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                      Most carts hit it with a bundle. Or use code{" "}
+                      Most carts hit it with a hosting box. Or use code{" "}
                       <span className="font-bold text-ink">FREEDEL</span> on $25+.
                     </p>
                     <Link
@@ -420,22 +449,22 @@ export default async function HomePage() {
             >
               <div className="flex items-center gap-3 sm:gap-4">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/15 text-xl sm:h-12 sm:w-12 sm:text-2xl">
-                  🎁
+                  🍂
                 </span>
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-lime">
-                    Offers & coupons
+                    Late November · Holiday Hosting
                   </p>
                   <h2 className="font-display text-[19px] font-semibold leading-tight sm:text-[26px]">
-                    $10 off your first $60 — plus free delivery.
+                    15% off holiday carts $50+ — plus free delivery.
                   </h2>
                   <p className="mt-0.5 text-[11px] text-cream/70 sm:text-[11.5px]">
-                    FRESH10 stacks with free delivery over $35 and every bundle price.
+                    Code HARVEST15 stacks with {freeLabel}+ free delivery and every weekly markdown.
                   </p>
                 </div>
               </div>
               <span className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-lime px-4 text-[12.5px] font-bold text-brand-deep transition group-hover:bg-white sm:h-auto sm:w-auto sm:py-2.5 sm:text-[12px]">
-                Browse every offer <ArrowRightIcon className="h-3.5 w-3.5" />
+                Browse holiday offers <ArrowRightIcon className="h-3.5 w-3.5" />
               </span>
             </Link>
           </div>

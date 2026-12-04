@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders } from "@/db/schema";
 import { normaliseEmail, rateLimit, validateEmail } from "@/lib/auth";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
  * Guest order tracking: the order number alone is not enough — the email must
  * match the one used at checkout, so order data is never enumerable.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { orderNumber?: string; email?: string };
   const orderNumber = (body.orderNumber ?? "").trim().toUpperCase();
   const email = normaliseEmail(body.email ?? "");
@@ -63,3 +64,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "We couldn't look that up. Please try again." }, { status: 500 });
   }
 }
+
+export const POST = guardMutation(handlePOST);

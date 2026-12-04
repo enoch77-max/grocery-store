@@ -3,6 +3,9 @@ import { db } from "@/db";
 import { recurringLists, recurringRuns } from "@/db/schema";
 import { audit, clampInt, cleanText, withAdmin } from "@/lib/admin";
 import { logDecision } from "@/features/recurring/state-machine";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
+import { HttpError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -11,22 +14,16 @@ export const dynamic = "force-dynamic";
  * automatic priority order. Every override is written to recurring_run_events
  * *and* the admin audit log with the reason.
  */
-export const POST = withAdmin(async (admin, request) => {
-  const body = (await request.json().catch(() => ({}))) as {
-    listId?: number;
-    priority?: number;
-    runId?: number;
-    action?: string;
-    reason?: string;
-  };
+const handlePOST = withAdmin(async (admin, request) => {
+  const body = await readJson(request, "override");
 
   const listId = clampInt(body.listId, 1, Number.MAX_SAFE_INTEGER, 0);
   const reason = cleanText(body.reason, 300);
-  if (!listId) throw new Error("listId is required");
-  if (!reason) throw new Error("A reason is required for an override");
+  if (!listId) throw new HttpError(400, "listId is required");
+  if (!reason) throw new HttpError(400, "A reason is required for an override");
 
   const [list] = await db.select().from(recurringLists).where(eq(recurringLists.id, listId)).limit(1);
-  if (!list) throw new Error("List not found");
+  if (!list) throw new HttpError(400, "List not found");
 
   if (body.action === "pause") {
     const [row] = await db
@@ -85,3 +82,5 @@ export const GET = withAdmin(async () => {
     .limit(100);
   return { queue: runs };
 });
+
+export const POST = handlePOST;

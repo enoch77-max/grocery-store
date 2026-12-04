@@ -1,17 +1,14 @@
-import type { Bundle, Category, Coupon, Offer, Product } from "@/lib/types";
-
-/** Pexels square crop helper — keeps product tiles crisp and consistent. */
-const px = (id: number, w = 720, h = 720) =>
-  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${h}`;
-
-type SeedProduct = Omit<Product, "id" | "isOrganic" | "isVegan" | "isBestseller" | "isNew"> & {
-  isOrganic?: boolean;
-  isVegan?: boolean;
-  isBestseller?: boolean;
-  isNew?: boolean;
-};
+import type { Coupon } from "@/lib/types";
 
 export const seedCoupons: Coupon[] = [
+  {
+    code: "HARVEST15",
+    description: "15% off holiday carts over $50",
+    kind: "percent",
+    percentOff: 15,
+    valueCents: null,
+    minSubtotalCents: 5000,
+  },
   {
     code: "FRESH10",
     description: "$10 off carts over $60",
@@ -39,12 +36,12 @@ export const seedCoupons: Coupon[] = [
 ];
 
 export const trendingSearches = [
-  "organic bananas",
+  "roast chicken",
   "sourdough bread",
-  "milk",
+  "salted butter",
+  "mature cheddar",
   "free range eggs",
   "coffee beans",
-  "vegan snacks",
-  "breakfast under $10",
-  "pasta night",
+  "dinner under $20",
+  "organic produce",
 ];

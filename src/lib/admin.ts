@@ -1,5 +1,9 @@
 import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { AuthError, HttpError, handleApiError, originRejected } from "@/lib/api-errors";
+import { originAllowed } from "@/lib/request-context";
+
+const NO_STORE = { "Cache-Control": "no-store" } as const;
 import { hashSessionToken } from "@/lib/auth";
 import { db } from "@/db";
 import { auditLogs, sessions, storeSettings, users } from "@/db/schema";
@@ -30,20 +34,21 @@ export function withPermission<T>(
   handler: (admin: AdminUser, request: Request) => Promise<T>,
 ) {
   return async (request: Request): Promise<Response> => {
-    const { admin, status } = await requirePermission(request, permission);
-    if (!admin) {
-      return Response.json(
-        { error: status === 401 ? "Please sign in" : "Your role can't do that on this page." },
-        { status: status ?? 403 },
-      );
-    }
     try {
+      // CSRF: every state-changing call must originate from this site.
+      if (request.method !== "GET" && !originAllowed(request)) throw originRejected();
+
+      const { admin, status } = await requirePermission(request, permission);
+      if (!admin) {
+        throw new AuthError(
+          status ?? 403,
+          status === 401 ? "Please sign in" : "Your role can't do that on this page.",
+        );
+      }
       const data = await handler(admin, request);
-      return Response.json({ ok: true, data }, { headers: { "Cache-Control": "no-store" } });
+      return Response.json({ ok: true, data }, { headers: NO_STORE });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unexpected error";
-      console.error("admin route failed", message);
-      return Response.json({ ok: false, error: message }, { status: 400 });
+      return handleApiError(error, "admin permission route");
     }
   };
 }
@@ -56,19 +61,8 @@ export type AdminUser = {
 };
 
 async function readToken(request?: Request) {
-  if (request) {
-    const header = request.headers.get("x-session-token");
-    if (header) return header;
-    const auth = request.headers.get("authorization");
-    const bearer = auth?.match(/^Bearer\s+([A-Za-z0-9._:-]+)$/i)?.[1];
-    if (bearer) return bearer;
-    try {
-      const fromQuery = new URL(request.url, "http://localhost").searchParams.get("sessionToken");
-      if (fromQuery) return fromQuery;
-    } catch {
-      // ignore
-    }
-  }
+  const header = request?.headers.get("x-session-token");
+  if (header) return header;
   try {
     return (await cookies()).get("fresco_session")?.value ?? null;
   } catch {
@@ -139,22 +133,19 @@ function allowMutation(adminId: number) {
 export function withAdmin<T>(handler: (admin: AdminUser, request: Request) => Promise<T>) {
   return async (request: Request): Promise<Response> => {
     try {
+      if (request.method !== "GET" && !originAllowed(request)) throw originRejected();
+
       const admin = await requireAdmin(request);
       if (request.method !== "GET" && !allowMutation(admin.id)) {
-        return Response.json(
-          { ok: false, error: "Too many changes — slow down for a minute." },
-          { status: 429 },
-        );
+        throw new HttpError(429, "Too many changes — slow down for a minute.", "RATE_LIMITED");
       }
       const result = await handler(admin, request);
-      return Response.json({ ok: true, data: result }, { headers: { "Cache-Control": "no-store" } });
+      return Response.json({ ok: true, data: result }, { headers: NO_STORE });
     } catch (error) {
       if (error instanceof AdminAuthError) {
-        return Response.json({ ok: false, error: error.message }, { status: error.status });
+        return Response.json({ ok: false, error: error.message }, { status: error.status, headers: NO_STORE });
       }
-      const message = error instanceof Error ? error.message : "Unexpected error";
-      console.error("admin route failed", message);
-      return Response.json({ ok: false, error: message }, { status: 400 });
+      return handleApiError(error, "admin route");
     }
   };
 }
@@ -197,8 +188,8 @@ export type StoreSettings = {
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   storeOpen: true,
-  announcement: "Free delivery over $35",
-  supportEmail: "hello@fresco.demo",
+  announcement: "Holiday Table Week · Free delivery over $35 · Code HARVEST15",
+  supportEmail: "hello@fresco.shop",
   deliveryFeeCents: 399,
   freeDeliveryThresholdCents: 3500,
   shortageLeadDays: 1,

@@ -8,7 +8,7 @@ import { roleHasPermission } from "@/lib/permissions";
 import type { DemandRow } from "@/features/recurring/services/demand";
 
 export default function RecurringDemandPage() {
-  const { user, authFetch } = useSession();
+  const { user } = useSession();
   const [days, setDays] = useState(7);
   const [rows, setRows] = useState<DemandRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,7 +18,7 @@ export default function RecurringDemandPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await authFetch(`/api/admin/recurring/demand?days=${days}`);
+      const response = await fetch(`/api/admin/recurring/demand?days=${days}`, { cache: "no-store" });
       if (!response.ok) throw new Error(response.status === 403 ? "no-access" : "load-failed");
       const body = (await response.json()) as { data?: { rows?: DemandRow[] } };
       setRows(body.data?.rows ?? []);
@@ -31,7 +31,7 @@ export default function RecurringDemandPage() {
     } finally {
       setLoading(false);
     }
-  }, [authFetch, days]);
+  }, [days]);
 
   useEffect(() => {
     void load();

@@ -4,6 +4,12 @@ import { useState } from "react";
 import { useSession } from "@/components/session-provider";
 import type { StoreSettings } from "@/lib/admin";
 
+const CAMPAIGN_PRESETS = [
+  "Holiday Table Week · Free delivery over $35 · Code HARVEST15",
+  "Black Friday Grocery Drop · 15% off $50+ with HARVEST15",
+  "Free delivery over $35 · 30-minute holiday slots open till 10pm",
+];
+
 export function SettingsForm({ initialSettings }: { initialSettings: StoreSettings }) {
   const { authFetch } = useSession();
   const [settings, setSettings] = useState(initialSettings);
@@ -27,7 +33,7 @@ export function SettingsForm({ initialSettings }: { initialSettings: StoreSettin
       };
       if (!response.ok || !data.ok) throw new Error(data.error ?? "Save failed");
       if (data.data?.settings) setSettings(data.data.settings);
-      setMessage("Settings saved");
+      setMessage("Settings saved — live across storefront and cart immediately.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Save failed");
     } finally {
@@ -67,7 +73,18 @@ export function SettingsForm({ initialSettings }: { initialSettings: StoreSettin
           maxLength={90}
           className="mt-2 h-11 w-full rounded-xl border border-line bg-cream/40 px-3 text-[15px] outline-none focus:border-brand focus:bg-white sm:text-[13px]"
         />
-        <p className="mt-1 text-[10.5px] text-ink-soft">Shown at the top of every storefront page.</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {CAMPAIGN_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setSettings({ ...settings, announcement: preset })}
+              className="press rounded-full border border-line bg-cream/50 px-2.5 py-1 text-[10.5px] font-semibold text-ink-soft hover:border-brand hover:text-brand"
+            >
+              {preset.slice(0, 42)}…
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-4">
@@ -97,7 +114,7 @@ export function SettingsForm({ initialSettings }: { initialSettings: StoreSettin
           </label>
         </div>
         <p className="mt-1 text-[10.5px] text-ink-soft">
-          These values are recorded now and will be wired into live cart pricing in the next release.
+          Live immediately across the cart, checkout, savings ladder and storefront messaging.
         </p>
       </section>
 

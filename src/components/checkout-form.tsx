@@ -193,7 +193,7 @@ export function CheckoutForm({
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-[10.5px] font-bold text-brand-deep">
-          <ShieldIcon className="h-3.5 w-3.5" /> Secure demo checkout
+          <ShieldIcon className="h-3.5 w-3.5" /> Encrypted checkout
         </span>
       </div>
 

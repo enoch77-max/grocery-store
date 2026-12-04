@@ -12,7 +12,12 @@ import { ArrowRightIcon, CheckIcon, LeafIcon, ShieldIcon, SparkleIcon, TruckIcon
 function LoginContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") ?? "/account";
+  const requestedNext = params.get("next") ?? "/account";
+  // Only same-site paths are allowed after login: reject //evil.example,
+  // https://evil.example and backslash-based protocol-relative redirects.
+  const next = /^\/(?!\/)/.test(requestedNext) && !requestedNext.includes("\\")
+    ? requestedNext
+    : "/account";
   const { login, register, loginDemo, user, loading } = useSession();
   const { cart, refresh: refreshCart } = useCart();
   const [mode, setMode] = useState<"signin" | "create">(
@@ -250,8 +255,15 @@ function LoginContent() {
                 Sign in as the demo shopper{demo?.name ? ` (${demo.name})` : ""}
               </button>
               <p className="mt-1 text-center text-[10px] text-ink-soft">
+                {/*
+                  The one-click button resolves the password server-side, so it is
+                  never printed here. Shipping a password literal in the public
+                  bundle would expose a credential to every visitor — and would
+                  display the wrong one whenever the store sets its own
+                  DEMO_PASSWORD.
+                */}
                 {demo?.email
-                  ? `${demo.email} · password: ${demo.name ? "set by the store" : "frescodemo"}`
+                  ? `One tap signs you in as ${demo.email}`
                   : "Checking demo availability…"}
               </p>
             </>

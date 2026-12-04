@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { products, recurringListItems, recurringLists, recurringRunEvents, recurringRuns } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { setListStatus, updateList } from "@/features/recurring/services/lists";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -40,19 +42,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   return Response.json({ list, items, runs, events });
 }
 
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as {
-    action?: string;
-    reason?: string;
-    name?: string;
-    cadence?: string;
-    localTime?: string;
-    timezone?: string;
-    shortagePolicy?: string;
-    items?: Array<{ productId?: number; quantity?: number }>;
-  };
+  const body = await readJson(request, "listAction");
   const id = Number((await params).id);
   const action = body.action;
   const allowed = ["pause", "resume", "cancel", "update"];
@@ -72,14 +65,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return Response.json({ error: "Keep at least one item on the list" }, { status: 422 });
     }
 
-    const productIds = (body.items ?? []).map((item) => Number(item.productId)).filter(Number.isFinite);
+    const productIds = (body.items ?? []).map((item: { productId: number; quantity?: number }) => Number(item.productId)).filter(Number.isFinite);
     const productRows = productIds.length
       ? await db.select().from(products).where(inArray(products.id, productIds))
       : [];
     const byId = new Map(productRows.map((row) => [row.id, row]));
 
     const cleanItems = (body.items ?? [])
-      .map((item) => {
+      .map((item: { productId: number; quantity?: number }) => {
         const product = byId.get(Number(item.productId));
         if (!product) return null;
         return {
@@ -88,7 +81,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           priceAtCreationCents: product.priceCents,
         };
       })
-      .filter((item): item is { productId: number; quantity: number; priceAtCreationCents: number } =>
+      .filter((item: { productId: number; quantity?: number }): item is { productId: number; quantity: number; priceAtCreationCents: number } =>
         Boolean(item),
       );
 
@@ -116,3 +109,5 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!row) return Response.json({ error: "List not found" }, { status: 404 });
   return Response.json({ list: row });
 }
+
+export const PATCH = guardMutation(handlePATCH);

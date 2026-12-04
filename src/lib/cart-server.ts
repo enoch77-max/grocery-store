@@ -39,150 +39,37 @@ async function cartScore(token: string) {
 }
 
 /**
- * Atomically folds one candidate cart into another: the source lines are
- * removed and upserted into the target in a single statement, so two concurrent
- * requests can never double-count or lose a line. Capped at MAX_QTY.
+ * Resolves the cart for a browser holding one or more candidate tokens and
+ * returns the token that should be used from now on. A non-empty cart always
+ * wins over an empty one; ties break on most recently updated.
  */
-async function mergeCartInto(targetCartId: number, sourceCartId: number) {
-  if (targetCartId === sourceCartId) return;
-
-  // Keep a promo code the shopper saved on the losing cart, unless the winner
-  // already has one.
-  const [source] = await db
-    .select({ couponCode: carts.couponCode })
-    .from(carts)
-    .where(eq(carts.id, sourceCartId))
-    .limit(1);
-
-  if (source?.couponCode) {
-    await db
-      .update(carts)
-      .set({ couponCode: source.couponCode })
-      .where(and(eq(carts.id, targetCartId), isNull(carts.couponCode)));
-  }
-
-  // Move (not copy) every line in one atomic statement — `returning` means the
-  // rows only move once even if two requests merge simultaneously.
-  await db.execute(sql`
-    with removed as (
-      delete from cart_items
-      where cart_id = ${sourceCartId}
-      returning product_id, quantity
-    )
-    insert into cart_items (cart_id, product_id, quantity)
-    select ${targetCartId}, product_id, quantity from removed
-    on conflict (cart_id, product_id) do update
-      set quantity = least(cart_items.quantity + excluded.quantity, ${MAX_QTY})
-  `);
-
-  // Drop the now-empty source cart so it cannot come back.
-  await db.execute(sql`
-    delete from carts
-    where id = ${sourceCartId}
-      and not exists (select 1 from cart_items where cart_id = ${sourceCartId})
-  `);
+async function mergeCartInto(targetId: number, sourceId: number) {
+  if (targetId === sourceId) return;
+  const [source] = await db.select({ couponCode: carts.couponCode }).from(carts).where(eq(carts.id, sourceId)).limit(1);
+  if (source?.couponCode) await db.update(carts).set({ couponCode: source.couponCode }).where(and(eq(carts.id, targetId), isNull(carts.couponCode)));
+  await db.execute(sql`with removed as (delete from cart_items where cart_id = ${sourceId} returning product_id, quantity) insert into cart_items (cart_id, product_id, quantity) select ${targetId}, product_id, quantity from removed on conflict (cart_id, product_id) do update set quantity = least(cart_items.quantity + excluded.quantity, ${MAX_QTY})`);
+  await db.execute(sql`delete from carts where id = ${sourceId} and not exists (select 1 from cart_items where cart_id = ${sourceId})`);
 }
-
-/**
- * Resolves the single cart for a browser holding one or more candidate tokens
- * and returns the token everything should use from now on.
- *
- * A non-empty cart wins over an empty one; ties break on most recently
- * updated. Crucially, every losing cart is *merged* into the winner instead of
- * being abandoned — that is what stopped "add another product and the previous
- * one disappears" when the cookie and localStorage tokens drifted apart.
- */
-export async function resolveCartForRequest(
-  request?: Request,
-  couponError: string | null = null,
-  extraTokens: Array<unknown> = [],
-) {
-  const candidates = await getCartCandidates(request, extraTokens);
-  if (!candidates.length) {
-    return { cart: await resolveCart(null, couponError), token: null as string | null };
-  }
-
-  const scored = await Promise.all(candidates.map((token) => cartScore(token)));
-  scored.sort((a, b) => b.units - a.units || b.updated - a.updated);
-  const winner = scored[0];
-
-  // Avoid creating an empty DB row on passive GET checks when none of the
-  // candidate tokens have been persisted yet; still return the token so the
-  // client keeps a single stable identifier.
-  if (!winner.cart && scored.every((entry) => !entry.cart)) {
-    await writeCartCookie(winner.token);
-    return {
-      cart: await resolveCart(null, couponError),
-      token: winner.token,
-    };
-  }
-
-  const winnerCart = winner.cart ?? (await ensureCart(winner.token));
-
-  // Fold any other live cart into the winner so no line is ever lost.
-  for (const other of scored.slice(1)) {
-    if (!other.cart) continue;
-    await mergeCartInto(winnerCart.id, other.cart.id);
-  }
-
+export async function resolveCartForRequest(request?: Request, couponError: string | null = null, extra: unknown[] = []) {
+  const candidates = await getCartCandidates(request, extra);
+  if (!candidates.length) return { cart: await resolveCart(null, couponError), token: null as string | null };
+  const scored = await Promise.all(candidates.map((t) => cartScore(t)));
+  scored.sort((a,b) => b.units - a.units || b.updated - a.updated);
+  const winner = scored[0]; const target = winner.cart ?? await ensureCart(winner.token);
+  for (const other of scored.slice(1)) if (other.cart) await mergeCartInto(target.id, other.cart.id);
   await writeCartCookie(winner.token);
-
-  return {
-    cart: await resolveCart(winner.token, couponError),
-    token: winner.token,
-  };
+  return { cart: await resolveCart(winner.token, couponError), token: winner.token };
 }
-
-/**
- * The token every cart *write* must use. Reads and writes share this one source
- * of truth across query params, JSON body, headers and cookies.
- */
-export async function resolveCartToken(
-  request?: Request,
-  extraTokens: Array<unknown> = [],
-): Promise<string> {
-  const { token } = await resolveCartForRequest(request, null, extraTokens);
-  if (token) return token;
-  return getOrCreateCartToken(request, extraTokens);
+export async function resolveCartToken(request?: Request, extra: unknown[] = []): Promise<string> {
+  const { token } = await resolveCartForRequest(request, null, extra); return token ?? getOrCreateCartToken(request, extra);
 }
-
-/**
- * Last-resort safety net: if the client already had lines on screen right before
- * mutating the cart, yet the resolved server cart has zero rows (for instance
- * after an ephemeral database/token reset), seed those prior lines first so an
- * "Add to cart" tap can never wipe items the shopper already added.
- */
-export async function seedBaselineIfEmpty(
-  token: string,
-  baseline?: Array<{ productId?: unknown; quantity?: unknown }>,
-) {
+export async function seedBaselineIfEmpty(token: string, baseline?: Array<{ productId?: unknown; quantity?: unknown }>) {
   if (!Array.isArray(baseline) || !baseline.length) return;
   const cart = await ensureCart(token);
-  const existing = await db
-    .select({ id: cartItems.id })
-    .from(cartItems)
-    .where(eq(cartItems.cartId, cart.id))
-    .limit(1);
-  if (existing.length > 0) return;
-
+  const e = await db.select({ id: cartItems.id }).from(cartItems).where(eq(cartItems.cartId, cart.id)).limit(1); if (e.length) return;
   const products = await getProducts();
-  const validProducts = new Map(products.map((p) => [p.id, p]));
-  for (const raw of baseline) {
-    const productId = Number(raw?.productId);
-    const quantity = Number(raw?.quantity ?? 1);
-    const product = Number.isFinite(productId) ? validProducts.get(productId) : undefined;
-    if (!product || !Number.isFinite(quantity) || quantity <= 0) continue;
-    const clamped = Math.max(1, Math.min(MAX_QTY, Math.round(quantity), Math.max(1, product.stock)));
-    await db
-      .insert(cartItems)
-      .values({ cartId: cart.id, productId, quantity: clamped })
-      .onConflictDoUpdate({
-        target: [cartItems.cartId, cartItems.productId],
-        set: { quantity: clamped },
-      });
-  }
+  for (const raw of baseline) { const id = Number(raw?.productId); const q = Number(raw?.quantity ?? 1); const p = products.find((p) => p.id === id); if (!p || !Number.isFinite(q) || q <= 0) continue; const n = Math.max(1, Math.min(MAX_QTY, Math.round(q), Math.max(1,p.stock))); await db.insert(cartItems).values({ cartId: cart.id, productId: id, quantity: n }).onConflictDoUpdate({ target: [cartItems.cartId, cartItems.productId], set: { quantity: n } }); }
 }
-
 export async function resolveCart(
   token: string | null,
   couponError: string | null = null,
@@ -307,21 +194,25 @@ export async function getCart(request?: Request) {
 
 export async function addToCart(token: string, entries: Array<{ productId: number; quantity: number }>) {
   const products = await getProducts();
-  const valid = entries.filter(
-    (entry) => Number.isFinite(entry.productId) && products.some((product) => product.id === entry.productId),
-  );
+  const valid = entries.filter((entry) => {
+    const product = Number.isFinite(entry.productId)
+      ? products.find((candidate) => candidate.id === entry.productId)
+      : undefined;
+    return Boolean(product && product.stock > 0);
+  });
   if (!valid.length) return resolveCart(token);
 
   const cart = await ensureCart(token);
   for (const entry of valid) {
-    const stock = products.find((product) => product.id === entry.productId)?.stock ?? MAX_QTY;
-    const quantity = Math.max(1, Math.min(MAX_QTY, Math.round(entry.quantity || 1), Math.max(1, stock)));
+    const product = products.find((candidate) => candidate.id === entry.productId)!;
+    const maxAllowed = Math.min(MAX_QTY, product.stock);
+    const quantity = Math.max(1, Math.min(maxAllowed, Math.round(entry.quantity || 1)));
     await db
       .insert(cartItems)
       .values({ cartId: cart.id, productId: entry.productId, quantity })
       .onConflictDoUpdate({
         target: [cartItems.cartId, cartItems.productId],
-        set: { quantity: sql`least(${cartItems.quantity} + ${quantity}, ${MAX_QTY})` },
+        set: { quantity: sql`least(${cartItems.quantity} + ${quantity}, ${maxAllowed})` },
       });
   }
   await db.update(carts).set({ updatedAt: new Date() }).where(eq(carts.id, cart.id));
@@ -330,29 +221,23 @@ export async function addToCart(token: string, entries: Array<{ productId: numbe
 
 export async function updateCartQuantity(token: string, productId: number, quantity: number) {
   if (quantity <= 0) {
-    const cart = await findCart(token);
-    if (!cart) return resolveCart(token);
-    await db.delete(cartItems).where(and(eq(cartItems.cartId, cart.id), eq(cartItems.productId, productId)));
-    await db.update(carts).set({ updatedAt: new Date() }).where(eq(carts.id, cart.id));
+    const c = await findCart(token);
+    if (!c) return resolveCart(token);
+    await db.delete(cartItems).where(and(eq(cartItems.cartId, c.id), eq(cartItems.productId, productId)));
+    await db.update(carts).set({ updatedAt: new Date() }).where(eq(carts.id, c.id));
     return resolveCart(token);
   }
-
-  const products = await getProducts();
-  const product = products.find((item) => item.id === productId);
-  if (!product) return resolveCart(token);
-  const cart = await ensureCart(token);
-  const clamped = Math.max(1, Math.min(MAX_QTY, Math.round(quantity), Math.max(1, product.stock)));
+  const p = (await getProducts()).find((item) => item.id === productId);
+  if (!p || p.stock <= 0) return resolveCart(token);
+  const c = await ensureCart(token);
+  const n = Math.max(1, Math.min(MAX_QTY, Math.round(quantity), p.stock));
   await db
     .insert(cartItems)
-    .values({ cartId: cart.id, productId, quantity: clamped })
-    .onConflictDoUpdate({
-      target: [cartItems.cartId, cartItems.productId],
-      set: { quantity: clamped },
-    });
-  await db.update(carts).set({ updatedAt: new Date() }).where(eq(carts.id, cart.id));
+    .values({ cartId: c.id, productId, quantity: n })
+    .onConflictDoUpdate({ target: [cartItems.cartId, cartItems.productId], set: { quantity: n } });
+  await db.update(carts).set({ updatedAt: new Date() }).where(eq(carts.id, c.id));
   return resolveCart(token);
 }
-
 export async function removeFromCart(token: string, productId: number) {
   return updateCartQuantity(token, productId, 0);
 }

@@ -75,12 +75,8 @@ export function HeaderClient({
   const subtotal = cart?.subtotalCents ?? 0;
 
   return (
-    <>      <AnnouncementBar announcement={announcement} storeOpen={storeOpen} />
-      {!storeOpen ? (
-        <div className="bg-rose-soft px-4 py-2 text-center text-[11.5px] font-bold text-clay">
-          We are paused for a short restock — ordering reopens very soon.
-        </div>
-      ) : null}
+    <>
+      <AnnouncementBar announcement={announcement} storeOpen={storeOpen} />
 
       <header className="sticky top-0 z-50 border-b border-line/70 bg-cream/90 backdrop-blur-xl">
         <div className="mx-auto max-w-[1340px] 2xl:max-w-[1600px] px-3 sm:px-6">
@@ -160,13 +156,10 @@ export function HeaderClient({
                 <AccountMenu user={user} onLogout={logout} />
               </div>
 
-              {/* The phone-sized bottom tab bar already carries the cart
-                  (MobileTabBar, lg:hidden), so the top-right button is shown only
-                  on large screens to avoid two carts at once on mobile. */}
               <button
                 type="button"
                 onClick={openCart}
-                className="press hidden h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-cream hover:bg-brand-deep lg:flex lg:h-11 lg:w-auto lg:items-center lg:gap-2.5 lg:py-0 lg:pr-4 lg:pl-3"
+                className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-cream hover:bg-brand-deep sm:flex sm:h-11 sm:w-auto sm:items-center sm:gap-2.5 sm:py-0 sm:pr-4 sm:pl-3"
                 aria-label={
                   count > 0 ? `Open cart, ${count} items, ${formatMoney(subtotal)}` : "Open cart"
                 }
@@ -182,7 +175,7 @@ export function HeaderClient({
                     </span>
                   ) : null}
                 </span>
-                <span className="hidden flex-col items-start leading-tight lg:flex">
+                <span className="hidden flex-col items-start leading-tight md:flex">
                   <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-cream/60">
                     Cart
                   </span>

@@ -2,6 +2,7 @@ import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { sessions } from "@/db/schema";
 import { getCurrentUser, getSessionToken, hashSessionToken } from "@/lib/auth";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
 }
 
 /** Revokes every session except the one making this request. */
-export async function DELETE(request: Request) {
+async function handleDELETE(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
@@ -78,3 +79,5 @@ function describeDevice(userAgent: string) {
             : "device";
   return `${browser} on ${platform}`;
 }
+
+export const DELETE = guardMutation(handleDELETE);

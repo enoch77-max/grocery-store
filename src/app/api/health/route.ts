@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/lib/seed";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +10,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const startedAt = Date.now();
   try {
-    await ensureSeeded();
     const result = await db.execute<{
       products: number;
       orders: number;

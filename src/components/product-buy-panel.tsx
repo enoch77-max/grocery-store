@@ -184,20 +184,27 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
         <CartControls product={product} size="lg" label="Add to cart" />
         <button
           type="button"
+          disabled={product.stock <= 0 && quantity === 0}
           onClick={() => {
-            if (quantity === 0) void add(product);
+            if (quantity === 0 && product.stock > 0) void add(product);
             openCart();
           }}
-          className="press flex h-13 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-cream hover:bg-brand-deep sm:h-12 sm:text-[14px]"
+          className="press flex h-13 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-cream hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-45 sm:h-12 sm:text-[14px]"
         >
-          <span className="sm:hidden">Buy now</span>
-          <span className="hidden sm:inline">Buy now · checkout in 30 seconds</span>
-          <ArrowRightIcon className="h-4 w-4" />
+          <span className="sm:hidden">{product.stock <= 0 ? "Unavailable" : "Buy now"}</span>
+          <span className="hidden sm:inline">
+            {product.stock <= 0 ? "Currently out of stock" : "Buy now · checkout in 30 seconds"}
+          </span>
+          {product.stock > 0 ? <ArrowRightIcon className="h-4 w-4" /> : null}
         </button>
       </div>
 
       <div className="order-7 mt-2 rounded-xl bg-brand-soft/50 px-3 py-2">
-        {product.stock <= 30 ? (
+        {product.stock === 0 ? (
+          <p className="mb-1.5 text-center text-[10.5px] font-bold text-clay">
+            Sold out today — restocking for tomorrow&apos;s morning delivery
+          </p>
+        ) : product.stock <= 12 ? (
           <p className="mb-1.5 text-center text-[10.5px] font-bold text-clay">
             Only {product.stock} left in today&apos;s stock
           </p>

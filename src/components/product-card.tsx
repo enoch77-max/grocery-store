@@ -81,21 +81,23 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
           <HeartIcon filled={saved} className="h-4 w-4" />
         </button>
 
-        <button
-          type="button"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            void add(product);
-          }}
-          disabled={pending}
-          aria-label={`Quick add ${product.name}`}
-          // Hover-only affordances are invisible to a thumb, so on touch screens
-          // the quick-add button is always on.
-          className="press absolute bottom-2.5 right-2.5 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-brand-deep opacity-100 shadow-soft backdrop-blur transition duration-200 hover:bg-brand hover:text-white disabled:opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 sm:h-9 sm:w-9"
-        >
-          <PlusIcon className="h-4 w-4" strokeWidth={2.4} />
-        </button>
+        {product.stock > 0 ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              void add(product);
+            }}
+            disabled={pending}
+            aria-label={`Quick add ${product.name}`}
+            // Hover-only affordances are invisible to a thumb, so on touch screens
+            // the quick-add button is always on.
+            className="press absolute bottom-2.5 right-2.5 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-brand-deep opacity-100 shadow-soft backdrop-blur transition duration-200 hover:bg-brand hover:text-white disabled:opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 sm:h-9 sm:w-9"
+          >
+            <PlusIcon className="h-4 w-4" strokeWidth={2.4} />
+          </button>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-3">
@@ -128,9 +130,13 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
               </span>
             ) : null}
           </div>
-          {product.stock <= 25 ? (
+          {product.stock === 0 ? (
             <span className="shrink-0 text-[9.5px] font-bold uppercase tracking-wide text-clay">
-              {product.stock} left
+              Sold out
+            </span>
+          ) : product.stock <= 12 ? (
+            <span className="shrink-0 text-[9.5px] font-bold uppercase tracking-wide text-clay">
+              Only {product.stock} left
             </span>
           ) : null}
         </div>

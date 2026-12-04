@@ -8,14 +8,16 @@ import {
   revokeUserSessions,
   verifyPassword,
 } from "@/lib/auth";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
+  const body = await readJson(request, "password");
   const currentPassword = body.currentPassword ?? "";
   const newPassword = body.newPassword ?? "";
 
@@ -47,3 +49,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "We couldn't update your password." }, { status: 500 });
   }
 }
+
+export const POST = guardMutation(handlePOST);

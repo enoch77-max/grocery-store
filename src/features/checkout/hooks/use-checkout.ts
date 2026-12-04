@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/features/checkout/types";
 import { useCart } from "@/components/cart-provider";
+import { readToken, withCartTokenUrl } from "@/features/cart/lib/cart-storage";
 import { useDelivery } from "@/components/delivery-provider";
 import { useSession } from "@/components/session-provider";
 import { useAccountAddresses } from "@/components/account/data";
-import { readToken, withCartTokenUrl } from "@/features/cart/lib/cart-storage";
 import { SERVICE_AREAS, isServiceable } from "@/lib/delivery";
 
 const serviceAreaFor = (postcode: string) =>
@@ -168,18 +168,11 @@ export function useCheckout() {
     setServerError(null);
     setStaleCart(false);
     try {
-      const effectiveCartToken = cartToken ?? readToken();
       const orderHeaders: Record<string, string> = { "Content-Type": "application/json" };
-      if (effectiveCartToken) orderHeaders["x-cart-token"] = effectiveCartToken;
-      if (sessionToken) {
-        orderHeaders["x-session-token"] = sessionToken;
+      if (cartToken) orderHeaders["x-cart-token"] = cartToken;
+      if (sessionToken) orderHeaders["x-session-token"] = sessionToken;
         orderHeaders["Authorization"] = `Bearer ${sessionToken}`;
-      }
-      let orderUrl = withCartTokenUrl("/api/orders", effectiveCartToken);
-      if (sessionToken) {
-        orderUrl += `${orderUrl.includes("?") ? "&" : "?"}sessionToken=${encodeURIComponent(sessionToken)}`;
-      }
-      const response = await fetch(orderUrl, {
+      const response = await fetch(withCartTokenUrl("/api/orders", cartToken ?? readToken()), {
         method: "POST",
         headers: orderHeaders,
         body: JSON.stringify({
@@ -187,7 +180,7 @@ export function useCheckout() {
           deliverySlot: slot,
           paymentMethod: payment,
           checkoutId: getCheckoutId(),
-          cartToken: effectiveCartToken,
+          cartToken: cartToken ?? readToken(),
         }),
       });
       const data = (await response.json().catch(() => null)) as {
@@ -203,10 +196,7 @@ export function useCheckout() {
         if (data?.code === "EMPTY_CART") {
           await refresh();
           // Only treat it as already-ordered if the cart is genuinely gone.
-          const latest = await fetch(withCartTokenUrl("/api/cart", effectiveCartToken), {
-            cache: "no-store",
-            headers: effectiveCartToken ? { "x-cart-token": effectiveCartToken } : undefined,
-          })
+          const latest = await fetch("/api/cart", { cache: "no-store" })
             .then((r) => r.json())
             .catch(() => null);
           const stillHasItems = Boolean(
@@ -226,19 +216,7 @@ export function useCheckout() {
       } catch {
         // ignore
       }
-
-      // Navigate FIRST, then refresh the (now empty) cart.
-      //
-      // Refreshing before the push swapped the tall checkout form for the short
-      // "cart is empty" panel while the route was still the checkout one: the
-      // document height collapsed, the browser clamped scrollY, and the arrival
-      // reset then snapped the viewport to the top — the "flung to the top"
-      // symptom. Refreshing after the confirmation route commits keeps the
-      // leaving page intact, and the cart badge still clears immediately after.
       router.push(`/order/${data.orderNumber}`);
-      window.setTimeout(() => {
-        void refresh();
-      }, 300);
     } catch {
       setServerError("Network hiccup — please try again.");
       submittingRef.current = false;

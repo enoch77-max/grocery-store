@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { isPreviewHost } from "@/lib/request-context";
 import { bundles, categories, coupons, offers, products } from "@/db/schema";
 import { seedBundles, seedCategories, seedCoupons, seedOffers, seedProducts } from "@/lib/catalog-data";
 import { ensureDemoAccount } from "@/lib/demo-account";
@@ -7,15 +8,32 @@ import { ensureConfiguredAccounts } from "@/lib/configured-accounts";
 
 let seedPromise: Promise<void> | null = null;
 
-/** Set SEED_DEMO_DATA=0 on a real store to skip the demo shopper account. */
-export function demoDataEnabled() {
-  return process.env.SEED_DEMO_DATA !== "0";
+/**
+ * Whether the public demo shopper may be used. The one-click demo login and the
+ * demo credentials are public knowledge, so they are only offered on preview /
+ * local hosts — never on a real storefront domain.
+ *
+ * Pass the current request so the decision uses the real Host header. Without a
+ * request (server bootstrap), the configured site URL is used; if neither is
+ * available we assume a preview-like environment so seeding still works locally.
+ * Set ALLOW_DEMO_LOGIN=0 (or SEED_DEMO_DATA=0) to force it off, =1 to force on.
+ */
+export function demoDataEnabled(request?: Request) {
+  if (process.env.SEED_DEMO_DATA === "0" || process.env.ALLOW_DEMO_LOGIN === "0") return false;
+  if (process.env.ALLOW_DEMO_LOGIN === "1") return true;
+  const host =
+    request?.headers.get("host") ??
+    (process.env.NEXT_PUBLIC_SITE_URL
+      ? new URL(process.env.NEXT_PUBLIC_SITE_URL).host
+      : "localhost");
+  return isPreviewHost(host);
 }
 
 async function runSeed() {
   // Owner/demo accounts come from env (ADMIN_*, DEMO_*); the demo shopper also
   // gets addresses, saved items and sample orders for a usable first visit.
   await ensureConfiguredAccounts();
+  if (demoDataEnabled()) await ensureDemoAccount();
   const existing = await db.execute<{ count: string }>(sql`select count(*)::text as count from categories`);
   const count = Number(existing.rows[0]?.count ?? "0");
 
@@ -82,7 +100,6 @@ async function runSeed() {
       await db.execute(sql`select pg_advisory_unlock(918273645)`);
     }
   }
-  if (demoDataEnabled()) await ensureDemoAccount();
 }
 
 export function ensureSeeded() {

@@ -1,11 +1,14 @@
 import { getStoreSettings } from "@/lib/admin";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { addresses, orderItems, orders } from "@/db/schema";
+import { addresses, orderItems, orders, products } from "@/db/schema";
+import { HttpError } from "@/lib/api-errors";
 import { clearCart, resolveCartForRequest } from "@/lib/cart-server";
 import { orderNumber } from "@/lib/format";
 import { isServiceable } from "@/lib/delivery";
 import { getCurrentUser } from "@/lib/auth";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,7 @@ type OrderPayload = {
   cartToken?: string;
 };
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   // Owner-controlled kill switch: no orders while the shop is paused.
   const settings = await getStoreSettings();
   if (!settings.storeOpen) {
@@ -32,7 +35,7 @@ export async function POST(request: Request) {
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
-  const body = (await request.json().catch(() => ({}))) as OrderPayload;
+  const body = await readJson<OrderPayload>(request, "order");
   const checkoutId =
     typeof body.checkoutId === "string" && body.checkoutId.length >= 8 ? body.checkoutId : null;
 
@@ -50,7 +53,8 @@ export async function POST(request: Request) {
     }
   }
 
-  // Resolve across every token this browser holds (query param, body, header, cookie).
+  // Resolve across every token this browser holds. A cart that exists in
+  // either storage location (cookie or localStorage) is always found here.
   const { cart, token } = await resolveCartForRequest(request, null, [body.cartToken]);
   if (!token || !cart.lines.length) {
     return Response.json(
@@ -90,6 +94,23 @@ export async function POST(request: Request) {
 
   try {
     await db.transaction(async (tx) => {
+      // Atomically decrement inventory for every line; if another shopper just
+      // took the last unit, roll back cleanly instead of overselling.
+      for (const line of cart.lines) {
+        const decremented = await tx
+          .update(products)
+          .set({ stock: sql`${products.stock} - ${line.quantity}` })
+          .where(and(eq(products.id, line.productId), gte(products.stock, line.quantity)))
+          .returning({ id: products.id });
+        if (!decremented.length) {
+          throw new HttpError(
+            409,
+            `${line.name} just ran short in stock — review your cart to adjust quantities.`,
+            "OUT_OF_STOCK",
+          );
+        }
+      }
+
       const inserted = await tx
         .insert(orders)
         .values({
@@ -177,7 +198,10 @@ export async function POST(request: Request) {
         .limit(1);
       if (raced[0]) return Response.json({ ...raced[0], alreadyPlaced: true });
     }
-    console.error("order failed", error);
+    if (error instanceof HttpError) throw error;
+    console.error("order failed", error instanceof Error ? error.name : "UnknownError");
     return Response.json({ error: "We couldn't place the order. Please try again." }, { status: 500 });
   }
 }
+
+export const POST = guardMutation(handlePOST);

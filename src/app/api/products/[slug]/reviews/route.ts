@@ -2,6 +2,7 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, productReviews, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { guardMutation } from "@/lib/guard-mutation";
 import { getProductBySlug } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ async function hasPurchased(userId: number, productSlug: string) {
 }
 
 /** Public: reviews + the viewer's own review state. */
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const rows = await db
     .select({
@@ -46,7 +47,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     ? rows.reduce((sum, row) => sum + row.rating, 0) / rows.length
     : null;
 
-  const user = await getCurrentUser();
+  const user = await getCurrentUser(request);
   let canReview = false;
   let mine: (typeof rows)[number] | null = null;
 
@@ -92,9 +93,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
 }
 
 /** Create or update the signed-in shopper's review. */
-export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+async function handlePOST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const user = await getCurrentUser();
+  const user = await getCurrentUser(request);
   if (!user) {
     return Response.json({ error: "Sign in to leave a review.", code: "AUTH" }, { status: 401 });
   }
@@ -140,3 +141,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
 
   return Response.json({ ok: true, rating, title, body: text });
 }
+
+export const POST = guardMutation(handlePOST, "product.review");

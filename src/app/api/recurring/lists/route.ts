@@ -4,6 +4,8 @@ import { paymentMethods, products, recurringListItems, recurringLists, recurring
 import { getCurrentUser } from "@/lib/auth";
 import { isServiceable } from "@/lib/delivery";
 import { listStatus, createList } from "@/features/recurring/services/lists";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -49,26 +51,11 @@ export async function GET(request: Request) {
 
 type ItemInput = { productId?: number; quantity?: number };
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as {
-    name?: string;
-    cadence?: string;
-    localTime?: string;
-    timezone?: string;
-    shortagePolicy?: string;
-    paymentMethodId?: number;
-    items?: ItemInput[];
-    consent?: boolean;
-    consentIp?: string;
-    anchorWeekday?: number;
-    anchorDay?: number;
-    addressLine1?: string;
-    addressCity?: string;
-    addressPostcode?: string;
-  };
+  const body = await readJson(request, "list");
 
   const name = (body.name ?? "").trim();
   const cadence = String(body.cadence ?? "");
@@ -108,18 +95,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "We don't deliver to that postcode" }, { status: 422 });
   }
 
-  const productIds = items.map((item) => Number(item.productId)).filter(Number.isFinite);
+  const productIds = items.map((item: { productId: number; quantity?: number }) => Number(item.productId)).filter(Number.isFinite);
   const rows = productIds.length ? await db.select().from(products).where(eq(products.isActive, true)) : [];
   const byId = new Map(rows.map((row) => [row.id, row]));
 
   const cleanItems = items
-    .map((item) => {
+    .map((item: { productId: number; quantity?: number }) => {
       const product = byId.get(Number(item.productId));
       if (!product) return null;
       const quantity = Math.max(1, Math.min(20, Number(item.quantity ?? 1)));
       return { productId: product.id, quantity, priceAtCreationCents: product.priceCents };
     })
-    .filter((item): item is { productId: number; quantity: number; priceAtCreationCents: number } =>
+    .filter((item: { productId: number; quantity?: number }): item is { productId: number; quantity: number; priceAtCreationCents: number } =>
       Boolean(item),
     );
 
@@ -148,8 +135,10 @@ export async function POST(request: Request) {
 
   const insertedItems = await db
     .insert(recurringListItems)
-    .values(cleanItems.map((item) => ({ ...item, listId: created.id })))
+    .values(cleanItems.map((item: { productId: number; quantity?: number }) => ({ ...item, listId: created.id })))
     .returning({ id: recurringListItems.id });
 
   return Response.json({ list: created, items: insertedItems.length });
 }
+
+export const POST = guardMutation(handlePOST);

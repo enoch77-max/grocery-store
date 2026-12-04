@@ -1,5 +1,8 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { rateLimit } from "@/lib/rate-limit";
+import { embeddedCookies } from "@/lib/request-context";
+export { rateLimit };
 import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, sessions, users } from "@/db/schema";
@@ -9,6 +12,7 @@ const SESSION_DAYS = 30;
 
 export type AccountUser = {
   id: number;
+  publicId: string;
   email: string;
   name: string;
   role: string;
@@ -54,24 +58,10 @@ export function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
-function bearerFrom(authHeader: string | null | undefined): string | null {
-  if (!authHeader) return null;
-  const match = authHeader.match(/^Bearer\s+([A-Za-z0-9._:-]+)$/i);
-  return match?.[1] ?? null;
-}
-
 async function readTokenFrom(request?: Request) {
   if (request) {
     const headerToken = request.headers.get("x-session-token");
     if (headerToken) return headerToken;
-    const bearer = bearerFrom(request.headers.get("authorization"));
-    if (bearer) return bearer;
-    try {
-      const fromQuery = new URL(request.url, "http://localhost").searchParams.get("sessionToken");
-      if (fromQuery) return fromQuery;
-    } catch {
-      // ignore
-    }
   }
   try {
     const cookieStore = await cookies();
@@ -82,13 +72,13 @@ async function readTokenFrom(request?: Request) {
   }
   try {
     const headerStore = await headers();
-    return headerStore.get("x-session-token") ?? bearerFrom(headerStore.get("authorization"));
+    return headerStore.get("x-session-token");
   } catch {
     return null;
   }
 }
 
-export async function createSession(userId: number, userAgent = "") {
+export async function createSession(userId: number, userAgent = "", request?: Request) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   await db.insert(sessions).values({
@@ -107,8 +97,8 @@ export async function createSession(userId: number, userAgent = "") {
     store.set(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: embedded ? "none" : "lax",
-      partitioned: embedded,
-      secure: embedded,
+      partitioned: embedded && process.env.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: SESSION_DAYS * 24 * 60 * 60,
     });
@@ -135,6 +125,7 @@ export async function getCurrentUser(request?: Request): Promise<AccountUser | n
     const rows = await db
       .select({
         id: users.id,
+        publicId: users.publicId,
         email: users.email,
         name: users.name,
         role: users.role,
@@ -155,6 +146,7 @@ export async function getCurrentUser(request?: Request): Promise<AccountUser | n
     if (!row) return null;
     return {
       id: row.id,
+      publicId: row.publicId,
       email: row.email,
       name: row.name,
       role: row.role,
@@ -188,47 +180,37 @@ export async function claimGuestOrders(userId: number, email: string) {
   }
 }
 
-/** Simple in-memory throttle to keep auth endpoints honest. */
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
-/** Stable per-client key: forwarded IP when present, else a UA hash. */
-export function clientKey(request: Request, scope: string) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const real = request.headers.get("x-real-ip")?.trim();
-  const ua = request.headers.get("user-agent") ?? "";
-  const seed = forwarded || real || ua || "anonymous";
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  return `${scope}:${Math.abs(hash).toString(36)}`;
-}
-
-export function rateLimit(key: string, limit = 8, windowMs = 60_000) {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  if (entry.count >= limit) return false;
-  entry.count += 1;
-  return true;
-}
-
-/** Raw bearer token for the current request (cookie or header) — never logged. */
-export async function getSessionToken(request?: Request): Promise<string | null> {
-  return readTokenFrom(request);
-}
-
 /**
- * Invalidates every session for a user, optionally keeping the current device
- * signed in. Used after a password change so a compromised token cannot linger.
+ * The client IP to rate-limit on.
+ *
+ * Only a configured trusted reverse proxy may supply it. The FIRST
+ * X-Forwarded-For value is attacker-controlled and is never used; we walk
+ * leftwards from the trusted hop. When no trusted proxy is configured every
+ * caller collapses into one "shared" bucket, which fails safe (too strict)
+ * rather than letting a spoofed header buy unlimited attempts.
  */
-export async function revokeUserSessions(userId: number, keepToken?: string | null) {
-  if (keepToken) {
-    await db
-      .delete(sessions)
-      .where(and(eq(sessions.userId, userId), ne(sessions.token, hashSessionToken(keepToken))));
-    return;
+export function clientIp(request: Request): string {
+  const trusted = new Set(
+    ["127.0.0.1", "::1", ...(process.env.TRUSTED_PROXY_IPS ?? "").split(",").map((v) => v.trim())].filter(Boolean),
+  );
+  const hops = (request.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (hops.length && trusted.has(hops[hops.length - 1])) {
+    for (let i = hops.length - 1; i >= 0; i -= 1) {
+      if (!trusted.has(hops[i])) return hops[i];
+    }
   }
-  await db.delete(sessions).where(eq(sessions.userId, userId));
+  return "shared";
+}
+
+/** Back-compatible scoped key. */
+export function clientKey(request: Request, scope: string) {
+  return `${scope}:ip:${clientIp(request)}`;
+}
+export async function getSessionToken(request?: Request) { return readTokenFrom(request); }
+export async function revokeUserSessions(userId: number, exceptToken?: string | null) {
+  if (exceptToken) await db.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.token, hashSessionToken(exceptToken))));
+  else await db.delete(sessions).where(eq(sessions.userId, userId));
 }

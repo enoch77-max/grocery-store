@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { paymentMethods } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { paymentGatewayStatus } from "@/features/recurring/payments/provider";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -28,19 +30,11 @@ export async function GET(request: Request) {
   return Response.json({ methods: rows, gateway: paymentGatewayStatus() });
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const user = await getCurrentUser(request);
   if (!user) return Response.json({ error: "Please sign in" }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as {
-    gateway?: string;
-    gatewayCustomerToken?: string;
-    gatewayPaymentMethodToken?: string;
-    brand?: string;
-    last4?: string;
-    expMonth?: number;
-    expYear?: number;
-  };
+  const body = await readJson(request, "paymentMethod");
 
   const customerToken = (body.gatewayCustomerToken ?? "").trim();
   const methodToken = (body.gatewayPaymentMethodToken ?? "").trim();
@@ -76,3 +70,5 @@ export async function POST(request: Request) {
 
   return Response.json({ id: row.id, gateway: paymentGatewayStatus() });
 }
+
+export const POST = guardMutation(handlePOST);

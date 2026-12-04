@@ -2,6 +2,9 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { audit, clampInt, cleanText, withAdmin } from "@/lib/admin";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
+import { HttpError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -20,16 +23,16 @@ function slugify(value: string) {
     .slice(0, 70);
 }
 
-export const POST = withAdmin(async (admin, request) => {
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+const handlePOST = withAdmin(async (admin, request) => {
+  const body = await readJson(request, "product");
   const name = cleanText(body.name, 120);
   const brand = cleanText(body.brand, 80, "Fresco");
   const categorySlug = cleanText(body.categorySlug, 60);
   const unit = cleanText(body.unit, 60, "each");
   const priceCents = clampInt(body.priceCents, 1, 100_000_000, 0);
 
-  if (name.length < 2) throw new Error("Product name is required");
-  if (!priceCents) throw new Error("Set a price above zero");
+  if (name.length < 2) throw new HttpError(400, "Product name is required");
+  if (!priceCents) throw new HttpError(400, "Set a price above zero");
 
   const [category] = await db
     .execute<{
@@ -67,13 +70,13 @@ export const POST = withAdmin(async (admin, request) => {
   return { product: created };
 });
 
-export const PATCH = withAdmin(async (admin, request) => {
+const handlePATCH = withAdmin(async (admin, request) => {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const id = clampInt(body.id, 1, Number.MAX_SAFE_INTEGER, 0);
-  if (!id) throw new Error("Product id is required");
+  if (!id) throw new HttpError(400, "Product id is required");
 
   const [existing] = await db.select().from(products).where(eq(products.id, id)).limit(1);
-  if (!existing) throw new Error("Product not found");
+  if (!existing) throw new HttpError(400, "Product not found");
 
   const patch: Record<string, unknown> = {};
   if (body.priceCents !== undefined)
@@ -86,9 +89,13 @@ export const PATCH = withAdmin(async (admin, request) => {
   if (body.isActive !== undefined) patch.isActive = Boolean(body.isActive);
   if (body.badge !== undefined) patch.badge = cleanText(body.badge, 40) || null;
 
-  if (Object.keys(patch).length === 0) throw new Error("Nothing to update");
+  if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update");
 
   const [updated] = await db.update(products).set(patch).where(eq(products.id, id)).returning();
   await audit(admin, "product.update", "product", id, Object.keys(patch).join(", "));
   return { product: updated };
 });
+
+export const POST = handlePOST;
+
+export const PATCH = handlePATCH;

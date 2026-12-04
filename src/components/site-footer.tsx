@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { getCategories } from "@/lib/store";
+import { getStoreSettings } from "@/lib/admin";
+import { formatMoney } from "@/lib/format";
 import { ArrowRightIcon, LeafIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 
 export async function SiteFooter() {
-  const categories = await getCategories();
+  const [categories, settings] = await Promise.all([getCategories(), getStoreSettings()]);
+  const freeLabel = formatMoney(settings.freeDeliveryThresholdCents, false);
 
   return (
     <footer id="help" className="mt-12 border-t border-line/80 bg-brand-deep text-cream sm:mt-16">
@@ -24,7 +27,7 @@ export async function SiteFooter() {
             </p>
             <div className="mt-5 space-y-2 text-[11.5px] text-cream/80">
               <p className="inline-flex items-center gap-2">
-                <TruckIcon className="h-4 w-4 text-lime" /> Free delivery over $35 · 7 days a week
+                <TruckIcon className="h-4 w-4 text-lime" /> Free delivery over {freeLabel} · 7 days a week
               </p>
               <p className="inline-flex items-center gap-2">
                 <ShieldIcon className="h-4 w-4 text-lime" /> Freshness guaranteed or refunded
@@ -111,22 +114,22 @@ export async function SiteFooter() {
           </div>
 
           <div className="rounded-2xl border border-cream/15 bg-white/5 p-5">
-            <h3 className="font-display text-xl font-semibold text-cream">First order? Take $10 off.</h3>
+            <h3 className="font-display text-xl font-semibold text-cream">Holiday hosting? Take 15% off.</h3>
             <p className="mt-1.5 text-[12px] leading-relaxed text-cream/75">
-              A welcome gift for your first shop: use code{" "}
+              Stock up for November dinners and guests. Use code{" "}
               <span className="rounded bg-lime px-1.5 py-0.5 text-[11px] font-extrabold text-brand-deep">
-                FRESH10
+                HARVEST15
               </span>{" "}
-              on carts over $60.
+              on carts over $50 — stacks with free delivery over {freeLabel}.
             </p>
             <Link
-              href="/offers"
+              href="/offers#coupons"
               className="press mt-4 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2.5 text-[12px] font-bold text-brand-deep hover:bg-cream"
             >
-              Claim the welcome gift <ArrowRightIcon className="h-3.5 w-3.5" />
+              View holiday offers <ArrowRightIcon className="h-3.5 w-3.5" />
             </Link>
-            <p className="mt-3 text-[10px] text-cream/50">
-              Demo storefront. No real payments are processed; orders are saved for preview purposes.
+            <p className="mt-3 text-[10px] text-cream/55">
+              Support 7am–10pm daily · {settings.supportEmail}
             </p>
           </div>
         </div>

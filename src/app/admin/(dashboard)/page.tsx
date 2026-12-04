@@ -2,8 +2,8 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/format";
 import { getStoreSettings } from "@/lib/admin";
 import { db } from "@/db";
-import { desc, gte, sql } from "drizzle-orm";
-import { auditLogs, orders, products, users } from "@/db/schema";
+import { desc, eq, gte, sql } from "drizzle-orm";
+import { auditLogs, coupons, orders, products, users } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -15,31 +15,34 @@ function thirtyDaysAgo() {
 
 export default async function AdminOverviewPage() {
   const since = thirtyDaysAgo();
-  const [settings, totals, window, customers, catalogue, lowStock, recentOrders, activity] =
+  const [settings, totals, window, customers, catalogue, activePromos, lowStock, recentOrders, activity] =
     await Promise.all([
       getStoreSettings(),
       db
         .select({
           orders: sql<number>`count(*)::int`,
-          revenue: sql<number>`coalesce(sum(total_cents),0)::int`,
+          netOrders: sql<number>`count(*) filter (where status <> 'cancelled')::int`,
+          revenue: sql<number>`coalesce(sum(total_cents) filter (where status <> 'cancelled'),0)::int`,
           open: sql<number>`count(*) filter (where status not in ('delivered','cancelled'))::int`,
           cancelled: sql<number>`count(*) filter (where status = 'cancelled')::int`,
         })
         .from(orders),
       db
         .select({
-          orders: sql<number>`count(*)::int`,
-          revenue: sql<number>`coalesce(sum(total_cents),0)::int`,
+          orders: sql<number>`count(*) filter (where status <> 'cancelled')::int`,
+          revenue: sql<number>`coalesce(sum(total_cents) filter (where status <> 'cancelled'),0)::int`,
         })
         .from(orders)
         .where(gte(orders.createdAt, since)),
-      db.select({ count: sql<number>`count(*)::int` }).from(users),
+      db.select({ count: sql<number>`count(*)::int` }).from(users).where(eq(users.isActive, true)),
       db
         .select({
           total: sql<number>`count(*)::int`,
           active: sql<number>`count(*) filter (where is_active)::int`,
+          outOfStock: sql<number>`count(*) filter (where stock = 0)::int`,
         })
         .from(products),
+      db.select({ count: sql<number>`count(*)::int` }).from(coupons).where(eq(coupons.active, true)),
       db
         .select({ id: products.id, name: products.name, stock: products.stock })
         .from(products)
@@ -59,22 +62,22 @@ export default async function AdminOverviewPage() {
       db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(6),
     ]);
 
-  const t = totals[0] ?? { orders: 0, revenue: 0, open: 0, cancelled: 0 };
+  const t = totals[0] ?? { orders: 0, netOrders: 0, revenue: 0, open: 0, cancelled: 0 };
   const w = window[0] ?? { orders: 0, revenue: 0 };
-  const average = t.orders ? Math.round(t.revenue / t.orders) : 0;
+  const average = t.netOrders ? Math.round(t.revenue / t.netOrders) : 0;
 
   const cards = [
     {
-      label: "Revenue (all time)",
+      label: "Net revenue",
       value: formatMoney(t.revenue),
-      note: `${formatMoney(w.revenue)} in 30 days`,
+      note: `${formatMoney(w.revenue)} in 30 days · excl. cancelled`,
     },
-    { label: "Orders", value: String(t.orders), note: `${t.open} open · ${w.orders} in 30 days` },
-    { label: "Average cart", value: formatMoney(average), note: `${t.cancelled} cancelled` },
+    { label: "Fulfilment queue", value: String(t.open), note: `${t.netOrders} net · ${t.cancelled} cancelled` },
+    { label: "Average cart", value: formatMoney(average), note: `${activePromos[0]?.count ?? 0} live promo codes` },
     {
-      label: "Customers",
-      value: String(customers[0]?.count ?? 0),
-      note: `${catalogue[0]?.active ?? 0}/${catalogue[0]?.total ?? 0} products live`,
+      label: "Active catalogue",
+      value: `${catalogue[0]?.active ?? 0}/${catalogue[0]?.total ?? 0}`,
+      note: `${catalogue[0]?.outOfStock ?? 0} out of stock · ${customers[0]?.count ?? 0} accounts`,
     },
   ];
 
@@ -107,6 +110,33 @@ export default async function AdminOverviewPage() {
         ))}
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/admin/orders"
+          className="press rounded-full bg-brand px-4 py-2 text-[12px] font-bold text-white hover:bg-brand-deep"
+        >
+          Pick & pack queue ({t.open})
+        </Link>
+        <Link
+          href="/admin/promos"
+          className="press rounded-full border border-line bg-white px-4 py-2 text-[12px] font-bold text-ink hover:border-brand"
+        >
+          Manage promos ({activePromos[0]?.count ?? 0})
+        </Link>
+        <Link
+          href="/admin/products"
+          className="press rounded-full border border-line bg-white px-4 py-2 text-[12px] font-bold text-ink hover:border-brand"
+        >
+          Quick restock
+        </Link>
+        <Link
+          href="/admin/customers"
+          className="press rounded-full border border-line bg-white px-4 py-2 text-[12px] font-bold text-ink hover:border-brand"
+        >
+          Export customers CSV
+        </Link>
+      </div>
+
       <div className="grid gap-3 lg:grid-cols-2">
         <section className="rounded-2xl border border-line bg-white p-4">
           <div className="flex items-center justify-between">
@@ -124,7 +154,7 @@ export default async function AdminOverviewPage() {
                 <div className="min-w-0">
                   <p className="truncate text-[12px] font-bold">{order.customerName}</p>
                   <p className="text-[10.5px] text-ink-soft">
-                    {order.orderNumber} · {order.status}
+                    {order.orderNumber} · {order.status.replace(/[_-]/g, " ")}
                   </p>
                 </div>
                 <span className="text-[12px] font-bold">{formatMoney(order.totalCents)}</span>
@@ -137,7 +167,7 @@ export default async function AdminOverviewPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-[13px] font-bold">Low stock</h2>
             <Link href="/admin/products" className="text-[11.5px] font-bold text-brand">
-              Catalogue →
+              Restock →
             </Link>
           </div>
           <ul className="mt-2 divide-y divide-line/70">

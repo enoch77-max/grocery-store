@@ -9,13 +9,15 @@ import {
   invalidateSettingsCache,
   withAdmin,
 } from "@/lib/admin";
+import { readJson, schemas } from "@/lib/request-schemas";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
 export const GET = withAdmin(async () => ({ settings: await getStoreSettings() }));
 
-export const PATCH = withAdmin(async (admin, request) => {
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+const handlePATCH = withAdmin(async (admin, request) => {
+  const body = await readJson(request, "storeSettings");
   const current = await getStoreSettings();
   const next = {
     storeOpen: body.storeOpen === undefined ? current.storeOpen : Boolean(body.storeOpen),
@@ -47,3 +49,5 @@ export const PATCH = withAdmin(async (admin, request) => {
   await audit(admin, "settings.update", "settings", 1, next.storeOpen ? "store open" : "store paused");
   return { settings: next };
 });
+
+export const PATCH = handlePATCH;

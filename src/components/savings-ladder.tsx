@@ -7,13 +7,26 @@ import { formatMoney } from "@/lib/format";
 import { useCart } from "@/components/cart-provider";
 import { ArrowRightIcon, CheckIcon, PlusIcon, SparkleIcon } from "@/components/icons";
 
-export function SavingsLadder({ bundle }: { bundle?: Bundle }) {
+export function SavingsLadder({
+  bundle,
+  freeThresholdCents = 3500,
+  deliveryFeeCents = 399,
+}: {
+  bundle?: Bundle;
+  freeThresholdCents?: number;
+  deliveryFeeCents?: number;
+}) {
   const { cart, addMany, isPending } = useCart();
   const subtotal = cart?.subtotalCents ?? 0;
+  const freeAt = cart?.freeDeliveryThresholdCents ?? freeThresholdCents;
   const tiers = [
-    { at: 3500, label: "Free delivery", note: "$3.99 back in your pocket" },
-    { at: 6000, label: "FRESH10 unlocks", note: "$10 off with code FRESH10" },
-    { at: 9000, label: "Best cart value", note: "Stack SAVE15 for 15% off" },
+    {
+      at: freeAt,
+      label: "Free delivery",
+      note: `${formatMoney(deliveryFeeCents)} back in your pocket — automatic`,
+    },
+    { at: 5000, label: "HARVEST15 unlocks", note: "15% off holiday carts with code HARVEST15" },
+    { at: 6000, label: "FRESH10 unlocks", note: "$10 off big shops with code FRESH10 (1 code per cart)" },
   ];
 
   const pending = bundle?.products?.some((product) => isPending(product.id)) ?? false;
@@ -32,8 +45,8 @@ export function SavingsLadder({ bundle }: { bundle?: Bundle }) {
             <br className="hidden sm:block" /> the better the deal.
           </h2>
           <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-cream/70">
-            Stack free delivery, weekly price drops, coupon codes and bundle pricing. No membership fee — every
-            saving is applied in the cart before you pay.
+            Combine free delivery, weekly markdowns and one promo code per cart. No membership fee — every
+            saving shows live before checkout.
           </p>
 
           <div className="mt-4 space-y-1.5 sm:mt-5 sm:space-y-2">

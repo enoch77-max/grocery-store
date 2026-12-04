@@ -3,6 +3,7 @@ import { emitDueReminders, emitRoleShortageAlerts, runScheduler } from "@/featur
 import { precheckDueLists } from "@/features/recurring/services/precheck";
 import { dispatchPending } from "@/features/notifications/dispatch";
 import { getStoreSettings } from "@/lib/admin";
+import { guardMutation } from "@/lib/guard-mutation";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,8 @@ export async function GET(request: Request) {
   return handle(request);
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   return handle(request);
 }
+
+export const POST = guardMutation(handlePOST);
