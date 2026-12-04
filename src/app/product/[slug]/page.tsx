@@ -7,6 +7,8 @@ import { ProductGallery } from "@/components/product-gallery";
 import { ProductBuyPanel } from "@/components/product-buy-panel";
 import { FrequentlyBought } from "@/components/frequently-bought";
 import { ProductRail } from "@/components/product-rail";
+import { RecentlyViewedRail } from "@/components/recently-viewed-rail";
+import { TrackRecentlyViewed } from "@/features/recently-viewed/tracker";
 import { ProductCard } from "@/components/product-card";
 import { BundleCard } from "@/components/bundle-card";
 import { SectionHeading } from "@/components/section-heading";
@@ -138,6 +140,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
 
       <div className="mt-8 space-y-8">
+        <TrackRecentlyViewed slug={product.slug} />
+
         <FrequentlyBought product={product} companions={companions} />
 
         {matchingBundle ? (
@@ -156,8 +160,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 </p>
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
                   Bundles remove the &ldquo;what else do I need?&rdquo; pause. Every cart below is priced
-                  from the exact items and their live multi-buy savings — what you see is what the cart
-                  charges.
+                  from the exact items at their shelf price — the bundle price is what the cart
+                  charges, and the difference is shown as a saving.
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] font-semibold text-ink">
                   <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2.5 py-1">
@@ -204,6 +208,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           />
           <ProductRail products={alsoBought} />
         </section>
+
+        <RecentlyViewedRail
+          excludeSlug={product.slug}
+          eyebrow="Recently viewed"
+          title="Back to what you were browsing"
+          subtitle="Your last few products, kept on this device — no account needed."
+          actionHref={`/category/${product.categorySlug}`}
+          actionLabel={`Shop ${category?.name ?? "this aisle"}`}
+        />
 
         <section className="grid gap-3 sm:grid-cols-3">
           {[

@@ -7,6 +7,7 @@ import { discountPercent, formatMoney } from "@/lib/format";
 import { useCart } from "@/components/cart-provider";
 import { useDelivery } from "@/components/delivery-provider";
 import { CartControls } from "@/components/cart-controls";
+import { ProductReviews } from "@/features/reviews/product-reviews";
 import { HighlightTiles, SpecStrip, TrustRow } from "@/components/product-signals";
 import {
   ArrowRightIcon,
@@ -24,21 +25,6 @@ const slots = [
   { id: "express", label: "Express", note: "" },
   { id: "today-18", label: "6–8pm", note: "Today" },
   { id: "tomorrow-09", label: "Tomorrow", note: "9–11am" },
-];
-
-const REVIEWS = [
-  {
-    name: "Nadia P.",
-    when: "2 days ago",
-    title: "Repeat buy, again",
-    body: "Arrived cold and perfectly packed. This is one of those items I now add without thinking — the quality hasn't dipped once.",
-  },
-  {
-    name: "Marcus D.",
-    when: "1 week ago",
-    title: "Worth the extra",
-    body: "Tried the cheaper alternative last month and came straight back. You can taste the difference, especially cooked simply.",
-  },
 ];
 
 export function ProductBuyPanel({ product, categoryName }: { product: Product; categoryName: string }) {
@@ -112,7 +98,7 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
           onClick={() => setTab("reviews")}
           className="text-[11.5px] font-medium text-ink-soft underline-offset-2 hover:text-brand hover:underline"
         >
-          {product.reviewCount} verified reviews
+          {product.reviewCount.toLocaleString()} ratings · read reviews
         </button>
       </div>
 
@@ -240,7 +226,7 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
             [
               { id: "details", short: "Details", label: "Details" },
               { id: "storage", short: "Storage", label: "Storage & origin" },
-              { id: "reviews", short: "Reviews", label: `Reviews (${product.reviewCount})` },
+              { id: "reviews", short: "Reviews", label: "Reviews" },
             ] as const
           ).map((item) => (
             <button
@@ -301,26 +287,7 @@ export function ProductBuyPanel({ product, categoryName }: { product: Product; c
               </p>
             </div>
           ) : null}
-          {tab === "reviews" ? (
-            <div className="space-y-2.5">
-              {REVIEWS.map((review) => (
-                <div key={review.name} className="rounded-xl border border-line/70 bg-cream/40 p-2.5">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-bold text-ink">{review.title}</p>
-                    <div className="flex items-center gap-0.5 text-amber">
-                      {[0, 1, 2, 3, 4].map((star) => (
-                        <StarIcon key={star} className="h-2.5 w-2.5" />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="mt-1 text-[11px] text-ink-soft">{review.body}</p>
-                  <p className="mt-1 text-[9.5px] font-semibold text-ink-soft">
-                    {review.name} · verified purchase · {review.when}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : null}
+          {tab === "reviews" ? <ProductReviews slug={product.slug} /> : null}
         </div>
       </div>
 

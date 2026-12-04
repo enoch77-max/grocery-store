@@ -226,6 +226,33 @@ export const orderItems = pgTable(
 );
 
 /**
+ * Customer product reviews.
+ *
+ * Written reviews are real or they are absent: a row can only exist when the
+ * shopper has an order containing the product (checked in the API, not trusted
+ * from the client), which is what the "Verified purchase" badge claims. One
+ * review per customer per product, editable at any time.
+ */
+export const productReviews = pgTable(
+  "product_reviews",
+  {
+    id: serial("id").primaryKey(),
+    productSlug: text("product_slug").notNull(),
+    userId: integer("user_id").notNull(),
+    rating: integer("rating").notNull(),
+    title: text("title").notNull().default(""),
+    body: text("body").notNull(),
+    verifiedPurchase: boolean("verified_purchase").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("product_reviews_user_product_unique").on(table.userId, table.productSlug),
+    index("product_reviews_product_idx").on(table.productSlug),
+  ],
+);
+
+/**
  * Admin/staff audit trail. Every mutation through /api/admin writes one row so the
  * owner can see who changed a price, refunded an order or paused the store.
  */

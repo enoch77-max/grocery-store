@@ -113,7 +113,7 @@ export async function SiteFooter() {
           <div className="rounded-2xl border border-cream/15 bg-white/5 p-5">
             <h3 className="font-display text-xl font-semibold text-cream">First order? Take $10 off.</h3>
             <p className="mt-1.5 text-[12px] leading-relaxed text-cream/75">
-              Join 12,000+ local households shopping smarter. Use code{" "}
+              A welcome gift for your first shop: use code{" "}
               <span className="rounded bg-lime px-1.5 py-0.5 text-[11px] font-extrabold text-brand-deep">
                 FRESH10
               </span>{" "}

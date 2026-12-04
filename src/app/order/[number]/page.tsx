@@ -225,6 +225,31 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
         </div>
       </section>
 
+      {!order.userId ? (
+        /* Guest orders are the one place a shopper is most willing to register:
+           the cart is already bought and the benefit is concrete. Keep it to a
+           single card, prefilled with the email they just used. */
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-brand/25 bg-brand-soft/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-deep">
+              One-tap repeat shops
+            </p>
+            <p className="mt-0.5 text-[13px] font-bold text-ink">
+              Want this cart saved for next week?
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
+              Create an account with {order.email} to track this order, keep your address, and reorder
+              in two taps. Your past guest orders are linked automatically.
+            </p>
+          </div>
+          <Link
+            href={`/login?mode=create&email=${encodeURIComponent(order.email)}&next=${encodeURIComponent("/account/orders")}`}
+            className="press inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-[12px] font-bold text-cream hover:bg-brand-deep"
+          >
+            Save my details <ArrowRightIcon className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      ) : null}
       <div className="mt-7">
         <p className="mb-3 rounded-xl border border-line/70 bg-cream/60 px-3 py-2 text-[11px] text-ink-soft">
           Keep this page for updates, or{" "}

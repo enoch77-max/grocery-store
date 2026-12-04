@@ -33,5 +33,6 @@ public/_shots/
 # drizzle generated
 drizzle/
 
-# leave the agent notes local
+# leave the agent notes and archives local
 AGENTS.md
+*.zip

@@ -16,6 +16,12 @@ import { resolveDemoAccount } from "@/lib/demo";
  */
 export type BootstrapResult = { demo: boolean; admin: boolean };
 
+/**
+ * Owner account created only when a demo-enabled deployment has no owner at
+ * all. Documented in PREVIEW.md; override with ADMIN_EMAIL / ADMIN_PASSWORD.
+ */
+const PREVIEW_OWNER = { email: "owner@fresco.store", password: "FrescoOwner!2026" };
+
 type Cached = { result: BootstrapResult; at: number };
 const cache = globalThis as typeof globalThis & { __frescoAccountBootstrap?: Cached };
 const TTL_MS = 60_000;
@@ -70,8 +76,23 @@ async function run(): Promise<BootstrapResult> {
     });
   }
 
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD;
+  // Preview/demo safety net: if this deployment configures no owner AND the
+  // database has no active admin (fresh database, restore, or a hosting panel
+  // that dropped the variables), bootstrap the documented demo owner so the
+  // store can never end up ownerless. A real store sets SEED_DEMO_DATA=0, which
+  // disables this together with the demo shopper.
+  let adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  let adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword) {
+    const activeAdmins = await db.execute<{ count: string }>(sql`
+      select count(*)::text as count from users where role = 'admin' and is_active
+    `);
+    const hasAdmin = Number(activeAdmins.rows[0]?.count ?? "0") > 0;
+    if (!hasAdmin && process.env.SEED_DEMO_DATA !== "0") {
+      adminEmail = PREVIEW_OWNER.email;
+      adminPassword = PREVIEW_OWNER.password;
+    }
+  }
   if (adminEmail && adminPassword) {
     result.admin = await upsertUser({
       email: adminEmail,

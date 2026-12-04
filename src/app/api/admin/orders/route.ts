@@ -19,6 +19,8 @@ export const GET = withAdmin(async (_admin, request) => {
           .orderBy(desc(orders.createdAt))
           .limit(100)
       : await db.select().from(orders).orderBy(desc(orders.createdAt)).limit(100);
+  // Rows written by older builds can still carry `packed` / `out-for-delivery`.
+  // Normalise here so the dashboard and the customer tracker share one vocabulary.
   return {
     orders: rows.map((row) => ({ ...row, status: normaliseOrderStatus(row.status) })),
     flow: FLOW,

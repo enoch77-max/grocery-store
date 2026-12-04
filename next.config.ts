@@ -70,6 +70,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  /**
+   * `standalone` is opt-in (`NEXT_STANDALONE=1`, set by the Dockerfile) because
+   * `next start` — the command used by the arena.ai preview runtime and most PaaS
+   * hosts — refuses/warns on a standalone build. The image still ships the
+   * self-contained server; the preview runs the regular Next.js server.
+   */
   ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   /**
    * Product photography is served through Next's optimizer: AVIF/WebP, sized per

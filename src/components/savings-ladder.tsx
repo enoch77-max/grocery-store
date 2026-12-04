@@ -32,8 +32,8 @@ export function SavingsLadder({ bundle }: { bundle?: Bundle }) {
             <br className="hidden sm:block" /> the better the deal.
           </h2>
           <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-cream/70">
-            Stack free delivery, coupon savings and multi-buys. No membership fee — the discounts simply
-            appear in your cart.
+            Stack free delivery, weekly price drops, coupon codes and bundle pricing. No membership fee — every
+            saving is applied in the cart before you pay.
           </p>
 
           <div className="mt-4 space-y-1.5 sm:mt-5 sm:space-y-2">

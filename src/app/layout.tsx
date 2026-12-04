@@ -69,8 +69,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   {/* pb-tabbar keeps the whole document (footer included) clear of
                     the phone-only bottom navigation. */}
                   <div className="pb-tabbar flex min-h-[100dvh] flex-col">
+                    <a
+                      href="#main"
+                      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-[12px] focus:font-bold focus:text-cream"
+                    >
+                      Skip to content
+                    </a>
                     <SiteHeader />
-                    <main className="flex-1">
+                    <main id="main" className="flex-1">
                       <PageTransition>{children}</PageTransition>
                     </main>
                     <SiteFooter />

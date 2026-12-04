@@ -169,8 +169,13 @@ export function searchCatalog(
 
   const activeFilters = INTENT_FILTERS.filter((filter) => filter.match.test(working));
   activeFilters.forEach((filter) => filters.push(filter.label));
+  // Every word that has been turned into a filter must leave the text query,
+  // otherwise "bestsellers" also searches for the literal word "bestseller" and
+  // matches nothing. Plurals are included: /bestseller\b/ does not match
+  // "bestsellers", which is exactly how the homepage "See bestsellers" link used
+  // to land on an empty results page.
   working = working.replace(
-    /\borganic\b|\bvegan\b|\bplant[\s-]?based\b|\bdairy[\s-]?free\b|\bgluten[\s-]?free\b|\bgf\b|\bdeal\b|\bdeals\b|\bsale\b|\boffer\b|\boffers\b|\bdiscount\b|\bbargain\b|\breduced\b|\bcheap\b|\bbest\s?seller\b|\bbestseller\b|\bpopular\b|\btop\b|\bfavourite\b|\bfavorite\b|\bjust\s?in\b|\bcheapest\b|\bbudget\b/g,
+    /\borganics?\b|\bvegan\b|\bplant[\s-]?based\b|\bdairy[\s-]?free\b|\bgluten[\s-]?free\b|\bgf\b|\bdeals?\b|\bsales?\b|\boffers?\b|\bdiscounts?\b|\bbargains?\b|\breduced\b|\bcheap(?:est)?\b|\bbudget\b|\bbest\s?sellers?\b|\bbestsellers?\b|\bpopular\b|\btop\b|\bfavourites?\b|\bfavorites?\b|\bjust\s?in\b|\bnew\b/g,
     " ",
   );
 

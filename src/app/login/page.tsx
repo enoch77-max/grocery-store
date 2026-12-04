@@ -18,7 +18,15 @@ function LoginContent() {
   const [mode, setMode] = useState<"signin" | "create">(
     params.get("mode") === "create" ? "create" : "signin",
   );
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", marketing: true });
+  // `email` in the query pre-fills the field (used by the post-order "save my
+  // details" link and by support replies), so returning shoppers never retype it.
+  const [form, setForm] = useState({
+    name: "",
+    email: params.get("email") ?? "",
+    phone: "",
+    password: "",
+    marketing: true,
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

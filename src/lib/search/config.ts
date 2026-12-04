@@ -126,7 +126,7 @@ const SYNONYMS: Record<string, string[]> = {
 };
 
 const INTENT_FILTERS: Array<{ match: RegExp; label: string; apply: (product: Product) => boolean }> = [
-  { match: /\borganic\b/, label: "Organic", apply: (p) => p.isOrganic || p.tags.includes("organic") },
+  { match: /\borganics?\b/, label: "Organic", apply: (p) => p.isOrganic || p.tags.includes("organic") },
   { match: /\bvegan\b|\bplant[\s-]?based\b|\bdairy[\s-]?free\b/, label: "Vegan", apply: (p) => p.isVegan },
   {
     match: /\bgluten[\s-]?free\b|\bgf\b/,
@@ -134,16 +134,16 @@ const INTENT_FILTERS: Array<{ match: RegExp; label: string; apply: (product: Pro
     apply: (p) => p.tags.includes("gluten-free"),
   },
   {
-    match: /\bdeal\b|\bdeals\b|\bsale\b|\boffer\b|\boffers\b|\bdiscount\b|\bbargain\b|\breduced\b|\bcheap\b/,
+    match: /\bdeals?\b|\bsales?\b|\boffers?\b|\bdiscounts?\b|\bbargains?\b|\breduced\b|\bcheap(?:est)?\b/,
     label: "On offer",
     apply: (p) => Boolean(p.compareAtCents && p.compareAtCents > p.priceCents),
   },
   {
-    match: /\bbest\s?seller\b|\bbestseller\b|\bpopular\b|\btop\b|\bfavourite\b|\bfavorite\b/,
+    match: /\bbest\s?sellers?\b|\bbestsellers?\b|\bpopular\b|\btop\b|\bfavourites?\b|\bfavorites?\b/,
     label: "Bestsellers",
     apply: (p) => p.isBestseller,
   },
-  { match: /\bnew\b|\bnew\b|\bjust\s?in\b/, label: "New in", apply: (p) => p.isNew },
+  { match: /\bnew\b|\bjust\s?in\b/, label: "New in", apply: (p) => p.isNew },
 ];
 
 const POPULAR_QUERIES = [

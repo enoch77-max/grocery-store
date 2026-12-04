@@ -38,7 +38,7 @@ const PAGES: Record<string, InfoPage> = {
     sections: [
       {
         heading: "Prices and offers",
-        body: "Prices include tax. Multi-buy savings are shown against our own usual prices and are applied automatically in the cart. One promo code per order; codes can't be combined with another code but do stack with multi-buys and free delivery.",
+        body: "Prices include tax. Every markdown is measured against our own usual price and is applied automatically in the cart. One promo code per order; codes can't be combined with another code but do stack with weekly markdowns, bundle prices and free delivery.",
       },
       {
         heading: "Delivery",

@@ -144,7 +144,7 @@ export default async function OffersPage() {
         <SectionHeading
           eyebrow="Coupon wallet"
           title="Copy a code, save at checkout"
-          subtitle="One code per cart. Coupons stack on top of multi-buy savings — never on another code."
+          subtitle="One code per cart. Codes stack with free delivery, bundle prices and weekly markdowns — never with another code."
         />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {coupons.map((coupon) => (
@@ -173,7 +173,7 @@ export default async function OffersPage() {
         </div>
       </section>
 
-      <section className="mt-9">
+      <section id="flash" className="mt-9 scroll-mt-32">
         <SectionHeading
           eyebrow="Flash deals"
           title="The biggest markdowns right now"

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import { getBundles, getCategories, getOffers, getProducts } from "@/lib/store";
 import { discountPercent } from "@/lib/format";
@@ -11,6 +12,8 @@ import { NextSlotCard } from "@/components/next-slot-card";
 import { DealCountdown } from "@/components/deal-countdown";
 import { SectionHeading } from "@/components/section-heading";
 import { ClosedAccountNotice } from "@/components/closed-account-notice";
+import { ReturningShopper } from "@/components/home/returning-shopper";
+import { RecentlyViewedRail } from "@/components/recently-viewed-rail";
 import { ArrowRightIcon, BoltIcon, LeafIcon, ShieldIcon, StarIcon, TruckIcon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -70,8 +73,51 @@ export default async function HomePage() {
 
   const featuredBundle = bundles[0];
 
+  // Social proof must come from the catalogue we actually sell, not from a
+  // number someone typed once. Average of the real product ratings, sum of the
+  // real review counts in the database.
+  const reviewTotal = products.reduce((sum, product) => sum + product.reviewCount, 0);
+  const ratingAverage = products.length
+    ? (products.reduce((sum, product) => sum + product.rating, 0) / products.length).toFixed(1)
+    : "4.8";
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const storeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "GroceryStore",
+    name: "Fresco",
+    url: siteUrl,
+    description:
+      "Fresh groceries delivered in 30 minutes. Farm-fresh produce, bakery, dairy and pantry staples with free delivery over $35.",
+    priceRange: "$$",
+    areaServed: { "@type": "City", name: "Brooklyn" },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${siteUrl}/search?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+    department: categories.map((category) => ({
+      "@type": "Store",
+      name: category.name,
+      url: `${siteUrl}/category/${category.slug}`,
+    })),
+    makesOffer: deals.slice(0, 6).map((product) => ({
+      "@type": "Offer",
+      name: product.name,
+      url: `${siteUrl}/product/${product.slug}`,
+      price: (product.priceCents / 100).toFixed(2),
+      priceCurrency: "USD",
+      availability:
+        product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    })),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(storeJsonLd) }}
+      />
       <Suspense fallback={null}>
         <ClosedAccountNotice />
       </Suspense>
@@ -138,6 +184,10 @@ export default async function HomePage() {
           </aside>
 
           <div className="min-w-0 space-y-7 sm:space-y-12">
+            <Suspense fallback={null}>
+              <ReturningShopper />
+            </Suspense>
+
             <section className="grid gap-3 lg:grid-cols-[1.72fr_1fr]">
               <OfferHero offers={offers} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
@@ -152,8 +202,8 @@ export default async function HomePage() {
                 eyebrow="Today's deals"
                 title="Price drops worth a detour"
                 subtitle="Updated every morning. When they're gone, they're gone."
-                href="/category/fresh-produce"
-                actionLabel="Shop deals"
+                href="/offers#flash"
+                actionLabel="Shop all deals"
                 trailing={<DealCountdown />}
               />
               <ProductRail products={deals} />
@@ -163,9 +213,9 @@ export default async function HomePage() {
               <SectionHeading
                 eyebrow="Shop by aisle"
                 title="Everything for the week ahead"
-                subtitle="Eight aisles, one cart, zero queues."
-                href="/search?q=organic"
-                actionLabel="Browse all"
+                subtitle={`${categories.length} aisles, ${products.length} essentials, one cart.`}
+                href="/search"
+                actionLabel="Browse everything"
               />
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {categories.map((category) => (
@@ -174,13 +224,13 @@ export default async function HomePage() {
                     href={`/category/${category.slug}`}
                     className="group flex items-center gap-2 rounded-2xl border border-line/80 bg-white p-2 transition hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-card sm:gap-3 sm:p-2.5"
                   >
-                    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-line/60 bg-cream sm:h-12 sm:w-12">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-line/60 bg-cream sm:h-12 sm:w-12">
+                      <Image
                         src={category.imageUrl}
                         alt={category.name}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        loading="lazy"
+                        fill
+                        sizes="48px"
+                        className="object-cover transition duration-500 group-hover:scale-105"
                       />
                     </span>
                     <span className="min-w-0">
@@ -198,7 +248,7 @@ export default async function HomePage() {
 
             <section>
               <SectionHeading
-                eyebrow="Loved by 12,000+ households"
+                eyebrow={`${ratingAverage}/5 from ${reviewTotal.toLocaleString()} reviews`}
                 title="Bestsellers this week"
                 subtitle="The items that keep reappearing in carts across the neighbourhood."
                 href="/search?q=bestsellers"
@@ -210,6 +260,12 @@ export default async function HomePage() {
                 ))}
               </div>
             </section>
+
+            <RecentlyViewedRail
+              eyebrow="Recently viewed"
+              title="Pick up where you left off"
+              subtitle="The products you opened last, saved on this device."
+            />
 
             <SavingsLadder bundle={featuredBundle} />
 
@@ -239,82 +295,121 @@ export default async function HomePage() {
               <ProductRail products={underFive} />
             </section>
 
-            <section className="grid gap-3 lg:grid-cols-[1.05fr_1fr]">
-              <div className="rounded-3xl border border-line/80 bg-white p-4 sm:p-6">
-                <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-brand">
-                  Why Fresco
-                </p>
-                <h2 className="mt-1.5 font-display text-[22px] font-semibold leading-tight tracking-tight sm:text-[28px]">
-                  Groceries without the
-                  <br className="hidden sm:block" /> admin.
-                </h2>
-                <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
-                  {[
-                    {
-                      title: "Pick a slot, not a queue",
-                      note: "Same-day 30-minute delivery or a 2-hour window you choose.",
-                    },
-                    {
-                      title: "Prices that don't need a coupon",
-                      note: "Weekly multi-buys and honest unit pricing on every card.",
-                    },
-                    {
-                      title: "One-tap reordering",
-                      note: "Your cart saves itself, so next week's shop is a two-tap job.",
-                    },
-                  ].map((step, index) => (
-                    <div key={step.title} className="flex items-start gap-3">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-lime">
-                        {index + 1}
-                      </span>
-                      <div>
-                        <p className="text-[12.5px] font-bold text-ink">{step.title}</p>
-                        <p className="text-[11px] leading-relaxed text-ink-soft">{step.note}</p>
+            {/* Trust block: the promise panel sits beside the delivery/coupon
+                facts, and the testimonials get a full row of their own so three
+                quotes no longer squeeze into a lopsided two-column grid. */}
+            <section className="space-y-3">
+              <div className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
+                <div className="rounded-3xl border border-line/80 bg-white p-4 sm:p-6">
+                  <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-brand">
+                    Why Fresco
+                  </p>
+                  <h2 className="mt-1.5 font-display text-[22px] font-semibold leading-tight tracking-tight sm:text-[28px]">
+                    Groceries without the
+                    <br className="hidden sm:block" /> admin.
+                  </h2>
+                  <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
+                    {[
+                      {
+                        title: "Pick a slot, not a queue",
+                        note: "Same-day 30-minute delivery or a 2-hour window you choose.",
+                      },
+                      {
+                        title: "Honest prices, real markdowns",
+                        note: `Every saving is measured against our own usual price — ${deals.length} live price drops today.`,
+                      },
+                      {
+                        title: "One-tap reordering",
+                        note: "Your cart and past orders are saved, so next week's shop is a two-tap job.",
+                      },
+                    ].map((step, index) => (
+                      <div key={step.title} className="flex items-start gap-3">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-lime">
+                          {index + 1}
+                        </span>
+                        <div>
+                          <p className="text-[12.5px] font-bold text-ink">{step.title}</p>
+                          <p className="text-[11px] leading-relaxed text-ink-soft">{step.note}</p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center gap-4 border-t border-line/70 pt-3 sm:mt-5 sm:pt-4">
-                  <div className="flex items-center gap-1 text-amber">
-                    {[0, 1, 2, 3, 4].map((star) => (
-                      <StarIcon key={star} className="h-3.5 w-3.5" />
                     ))}
                   </div>
-                  <p className="text-[11px] font-semibold text-ink">
-                    4.9/5 average <span className="font-medium text-ink-soft">· 2,180 verified reviews</span>
-                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/70 pt-3 sm:mt-5 sm:pt-4">
+                    <div className="flex items-center gap-1 text-amber">
+                      {[0, 1, 2, 3, 4].map((star) => (
+                        <StarIcon key={star} className="h-3.5 w-3.5" />
+                      ))}
+                    </div>
+                    <p className="text-[11px] font-semibold text-ink">
+                      {ratingAverage}/5 average{" "}
+                      <span className="font-medium text-ink-soft">
+                        · {reviewTotal.toLocaleString()} shopper reviews
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-1">
+                  <div className="rounded-2xl border border-line/80 bg-cream-deep/60 p-4">
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                      Free delivery threshold
+                    </p>
+                    <p className="mt-1 font-display text-[22px] font-semibold leading-none">$35</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                      Most carts hit it with a bundle. Or use code{" "}
+                      <span className="font-bold text-ink">FREEDEL</span> on $25+.
+                    </p>
+                    <Link
+                      href="/offers#coupons"
+                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"
+                    >
+                      See all coupons <ArrowRightIcon className="h-3 w-3" />
+                    </Link>
+                  </div>
+                  <Link
+                    href="/account/recurring/new"
+                    className="group rounded-2xl border border-brand/25 bg-brand-soft/50 p-4 transition hover:border-brand hover:bg-brand-soft"
+                  >
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-brand-deep">
+                      Weekly shop, automated
+                    </p>
+                    <p className="mt-1 font-display text-[18px] font-semibold leading-tight text-ink">
+                      Repeat deliveries on your schedule
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                      Skip, delay or pause any week. You approve every cart before it is placed.
+                    </p>
+                    <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand">
+                      Build a recurring list
+                      <ArrowRightIcon className="h-3 w-3 transition group-hover:translate-x-0.5" />
+                    </span>
+                  </Link>
                 </div>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-1">
-                {reviews.slice(0, 2).map((review) => (
-                  <div key={review.name} className="rounded-2xl border border-line/80 bg-white p-3.5 sm:p-4">
-                    <div className="flex items-center gap-0.5 text-amber">
-                      {[0, 1, 2, 3, 4].map((star) => (
-                        <StarIcon key={star} className="h-3 w-3" />
-                      ))}
+              <div>
+                <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">
+                  What shoppers say
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
+                  {reviews.map((review) => (
+                    <div
+                      key={review.name}
+                      className="rounded-2xl border border-line/80 bg-white p-3.5 sm:p-4"
+                    >
+                      <div className="flex items-center gap-0.5 text-amber">
+                        {[0, 1, 2, 3, 4].map((star) => (
+                          <StarIcon key={star} className="h-3 w-3" />
+                        ))}
+                      </div>
+                      <p className="mt-2 text-[12px] leading-relaxed text-ink">
+                        &ldquo;{review.quote}&rdquo;
+                      </p>
+                      <p className="mt-2 text-[10.5px] font-bold text-ink-soft">
+                        {review.name} · {review.area}
+                      </p>
                     </div>
-                    <p className="mt-2 text-[12px] leading-relaxed text-ink">&ldquo;{review.quote}&rdquo;</p>
-                    <p className="mt-2 text-[10.5px] font-bold text-ink-soft">
-                      {review.name} · {review.area}
-                    </p>
-                  </div>
-                ))}
-                <div className="rounded-2xl border border-line/80 bg-cream-deep/60 p-4">
-                  <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
-                    Free delivery threshold
-                  </p>
-                  <p className="mt-1 font-display text-[22px] font-semibold leading-none">$35</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                    Most carts hit it with a bundle. Or use code{" "}
-                    <span className="font-bold text-ink">FREEDEL</span> on $25+.
-                  </p>
-                  <Link
-                    href="/offers#coupons"
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"
-                  >
-                    See all coupons <ArrowRightIcon className="h-3 w-3" />
-                  </Link>
+                  ))}
                 </div>
               </div>
             </section>
@@ -335,7 +430,7 @@ export default async function HomePage() {
                     $10 off your first $60 — plus free delivery.
                   </h2>
                   <p className="mt-0.5 text-[11px] text-cream/70 sm:text-[11.5px]">
-                    FRESH10 stacks with $35+ free delivery and every weekly multi-buy.
+                    FRESH10 stacks with free delivery over $35 and every bundle price.
                   </p>
                 </div>
               </div>

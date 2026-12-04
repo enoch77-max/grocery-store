@@ -27,6 +27,9 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
       className={`relative overflow-hidden rounded-[26px] ${style.panel} shadow-[0_24px_60px_-40px_rgba(19,38,29,0.9)]`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+      aria-roledescription="carousel"
       aria-label="Featured offers"
     >
       <div className="relative flex min-h-[236px] flex-col justify-between p-4 sm:min-h-[330px] sm:p-7">
@@ -52,7 +55,7 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
             <span className="text-[12px]">{active.emoji}</span> {active.eyebrow}
           </span>
           <div className="max-w-[66%] sm:max-w-[58%]">
-            <h2 className="mt-2.5 font-display text-[24px] font-semibold leading-[1.05] tracking-[-0.02em] sm:mt-3 sm:text-[40px] sm:leading-[1.03]">
+            <h2 aria-live="polite" className="mt-2.5 font-display text-[24px] font-semibold leading-[1.05] tracking-[-0.02em] sm:mt-3 sm:text-[40px] sm:leading-[1.03]">
               {active.title}
             </h2>
             <p className="mt-2 hidden max-w-[300px] text-[12.5px] leading-relaxed opacity-85 sm:block">
@@ -67,7 +70,7 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
           </span>
         </div>
 
-        <div className="relative z-10 mt-4 flex items-center gap-2">
+        <div className="relative z-30 mt-4 flex items-center gap-2">
           <div className="flex items-center gap-1.5">
             {slides.map((offer, slideIndex) => (
               <button
@@ -91,7 +94,7 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
               type="button"
               aria-label="Previous offer"
               onClick={() => setIndex((value) => (value - 1 + slides.length) % slides.length)}
-              className="press grid h-7 w-7 place-items-center rounded-full border border-current/20 bg-white/10 hover:bg-white/25"
+              className="press grid h-8 w-8 place-items-center rounded-full border border-current/25 bg-white/15 hover:bg-white/30"
             >
               <ChevronLeftIcon className="h-3.5 w-3.5" />
             </button>
@@ -99,7 +102,7 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
               type="button"
               aria-label="Next offer"
               onClick={() => setIndex((value) => (value + 1) % slides.length)}
-              className="press grid h-7 w-7 place-items-center rounded-full border border-current/20 bg-white/10 hover:bg-white/25"
+              className="press grid h-8 w-8 place-items-center rounded-full border border-current/25 bg-white/15 hover:bg-white/30"
             >
               <ChevronRightIcon className="h-3.5 w-3.5" />
             </button>
@@ -108,6 +111,7 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
 
         <Link
           href={active.href}
+          tabIndex={-1}
           className="absolute inset-0 z-10 rounded-[26px]"
           aria-label={`${active.title} — ${active.ctaLabel}`}
         />

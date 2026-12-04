@@ -32,7 +32,7 @@ export const household: SeedProduct[] = [
     unit: "32 sheets",
     priceCents: 599,
     compareAtCents: 749,
-    imageUrl: "/images/laundry-sheets.jpg",
+    imageUrl: px(31526215),
     description:
       "Pre-measured, plastic-free sheets that dissolve in the wash. No jug, no spills, no half-empty bottles.",
     tags: ["laundry", "cleaning", "household", "eco", "plastic-free", "vegan"],
@@ -55,7 +55,7 @@ export const household: SeedProduct[] = [
     unit: "2 rolls",
     priceCents: 299,
     compareAtCents: null,
-    imageUrl: "/images/kitchen-roll.jpg",
+    imageUrl: px(10760874),
     description: "Thick, absorbent and unbleached — strong enough for a spill, soft enough for a glass.",
     tags: ["kitchen roll", "household", "cleaning", "eco", "paper"],
     highlights: ["Unbleached fibres", "2-ply, 120 sheets", "FSC certified"],
