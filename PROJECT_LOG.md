@@ -1,6 +1,6 @@
 # Project Log: Premium Grocery E-Commerce App
 
-- **Repository**: [https://github.com/enoch77-max/premium-grocery-e-commerce-app](https://github.com/enoch77-max/premium-grocery-e-commerce-app)
+- **Repository**: [https://github.com/enoch77-max/grocery-store](https://github.com/enoch77-max/grocery-store)
 - **Local Directory**: `D:\Websites\Website designs\E-commerce\premium-grocery-e-commerce-app`
 - **Visibility**: Private
 - **Production Branch**: `main`
