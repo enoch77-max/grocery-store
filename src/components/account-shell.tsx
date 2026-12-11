@@ -4,7 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useSession } from "@/components/session-provider";
-import { ArrowRightIcon } from "@/components/icons";
+import {
+  ArrowRightIcon,
+  HeartIcon,
+  PackageIcon,
+  PinIcon,
+  RefreshIcon,
+  ShieldIcon,
+  UserIcon,
+} from "@/components/icons";
 
 /**
  * One navigation model, not three.
@@ -17,12 +25,12 @@ import { ArrowRightIcon } from "@/components/icons";
  */
 
 export const ACCOUNT_NAV = [
-  { href: "/account", label: "Overview", icon: "🏠" },
-  { href: "/account/orders", label: "Orders", icon: "📦" },
-  { href: "/account/recurring", label: "Repeating", icon: "🔁" },
-  { href: "/account/saved", label: "Saved", icon: "❤️" },
-  { href: "/account/addresses", label: "Addresses", icon: "📍" },
-  { href: "/account/settings", label: "Settings", icon: "⚙️" },
+  { href: "/account", label: "Overview", icon: UserIcon },
+  { href: "/account/orders", label: "Orders", icon: PackageIcon },
+  { href: "/account/recurring", label: "Grocery rhythm", icon: RefreshIcon },
+  { href: "/account/saved", label: "Saved", icon: HeartIcon },
+  { href: "/account/addresses", label: "Addresses", icon: PinIcon },
+  { href: "/account/settings", label: "Settings", icon: ShieldIcon },
 ];
 
 export function initials(name: string) {
@@ -88,16 +96,24 @@ export function AccountShell({ children }: { children: ReactNode }) {
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-[20px] font-semibold leading-tight tracking-tight sm:text-[22px]">
-            {isOverview ? `Hi, ${user?.name.split(" ")[0] ?? "there"}` : navTitle(pathname)}
+            {isOverview ? `Hello, ${user?.name.split(" ")[0] ?? "there"}.` : navTitle(pathname)}
           </h1>
-          <p className="truncate text-[11.5px] text-ink-soft">{user?.email}</p>
+          <p className="truncate text-[11.5px] text-ink-soft">
+            {isOverview ? "Here’s what needs your attention." : user?.email}
+          </p>
         </div>
+        <Link
+          href="/search"
+          className="press hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-[11.5px] font-bold text-brand-deep hover:border-brand sm:inline-flex"
+        >
+          Shop groceries <ArrowRightIcon className="h-3 w-3" />
+        </Link>
         {!isOverview ? (
           <Link
             href="/account"
-            className="press inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 text-[11.5px] font-bold text-ink hover:border-brand hover:text-brand"
+            className="press inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 text-[11.5px] font-bold text-ink hover:border-brand hover:text-brand lg:hidden"
           >
-            Account
+            Overview
           </Link>
         ) : null}
       </div>
@@ -136,19 +152,18 @@ export function AccountShell({ children }: { children: ReactNode }) {
             </p>
             <div className="space-y-0.5">
               {ACCOUNT_NAV.map((item) => {
-                const active = pathname === item.href;
+                const active = pathname === item.href || (item.href !== "/account" && pathname.startsWith(item.href));
+                const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-[38px] items-center gap-2 rounded-lg px-2.5 text-[12.5px] font-semibold transition ${
+                    className={`flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-[12.5px] font-semibold transition ${
                       active ? "bg-brand-soft/70 text-brand-deep" : "text-ink hover:bg-cream"
                     }`}
                   >
-                    <span aria-hidden className="text-[13px]">
-                      {item.icon}
-                    </span>
+                    <Icon className={`h-4 w-4 ${active ? "text-brand" : "text-ink-soft"}`} />
                     {item.label}
                   </Link>
                 );
@@ -165,6 +180,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
 function navTitle(pathname: string) {
   if (pathname.startsWith("/account/orders/")) return "Order details";
   if (pathname.startsWith("/account/orders")) return "Your orders";
+  if (pathname.startsWith("/account/recurring")) return "Grocery rhythm";
   if (pathname.startsWith("/account/saved")) return "Saved items";
   if (pathname.startsWith("/account/addresses")) return "Delivery addresses";
   if (pathname.startsWith("/account/settings")) return "Profile & security";

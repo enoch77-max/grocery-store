@@ -30,6 +30,7 @@ export function ListForm({
   initialItems,
   paymentMethodId,
   gateway,
+  initialName,
   onSaved,
 }: {
   mode: "create" | "edit";
@@ -37,12 +38,13 @@ export function ListForm({
   initialItems?: RecurringItem[];
   paymentMethodId?: number;
   gateway: GatewayStatus;
+  initialName?: string;
   onSaved?: () => void;
 }) {
   const router = useRouter();
   const { authFetch, refresh } = useSession();
 
-  const [name, setName] = useState(list?.name ?? "My weekly shop");
+  const [name, setName] = useState(list?.name ?? initialName ?? "My weekly shop");
   const [items, setItems] = useState<PickedItem[]>(
     (initialItems ?? []).map((item) => ({ productId: item.productId, quantity: item.quantity })),
   );
