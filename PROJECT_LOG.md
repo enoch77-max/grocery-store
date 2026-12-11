@@ -15,6 +15,16 @@ A complete, modern online grocery shopping platform with customer account contro
 
 ## Update & Commit History
 
+### [8908717] — 2026-12-11 17:27:00 (+03:00)
+- **Archive Source**: `grocery-store.zip` (Full UI & visual parity update from Arena preview into Next.js + PostgreSQL app)
+- **Author**: `enoch77-max`
+- **Type**: Full Storefront, Mobile Navigation & Account Hub Parity Update
+- **Summary**:
+  - **Announcement Bar, Header & Mobile Tab Bar**: Restyled the top announcement strip (`Holiday Table Week · 15% off carts over $50 with code HARVEST15` + dismiss button), header cart circle button, and updated the bottom mobile navigation to the 5-slot layout (**Home**, **Shop**, centered round dark-green **Cart** button, **Offers**, **Account**).
+  - **Homepage Hero, Mini Offers & Returning Shopper Strip**: Replaced the circular-cutout hero carousel with full-bleed dark-gradient hero slides supporting all seeded offers (`CODE SAVE15`, `Live now` pill, lime CTA button), full-bleed rectangular mini offer cards, sidebar Welcome gift & Seasonal pick cards, and the compact one-row **Welcome back** returning-shopper banner.
+  - **Account Hub Overview & Mobile Pill Tabs**: Fixed mobile section pill tabs to stay visible on the Overview tab with SVG icons, kept the shopper profile strip and **Shop groceries** shortcuts aligned on both overview and subpages, added the `Popular this week` showcase fallback, and removed the duplicate delivery panel underneath **Active delivery**.
+  - **Production Build & Fonts Fix**: Added self-hosted `src/fonts/jakarta-latin.woff2` and `src/fonts/fraunces-latin.woff2` required by `layout.tsx`, and removed a stray route helper export in `src/app/api/account/addresses/route.ts` so `tsc --noEmit`, `tests/scroll-policy.test.mjs`, and Next.js production builds pass cleanly.
+
 ### [ea118d8] — 2026-12-11 14:22:00 (+03:00)
 - **Archive Source**: `grocery-store.zip` (Ported from Arena AI `src/preview/` into Next.js App Router)
 - **Author**: `enoch77-max`
