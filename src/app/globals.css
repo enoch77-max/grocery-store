@@ -183,6 +183,9 @@
   .balance {
     text-wrap: balance;
   }
+  .text-shadow-hero {
+    text-shadow: 0 2px 20px rgba(8, 34, 23, 0.28);
+  }
   .animate-fade-up {
     animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   }

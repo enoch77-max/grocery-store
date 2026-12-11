@@ -78,35 +78,33 @@ export function HeaderClient({
     <>
       <AnnouncementBar announcement={announcement} storeOpen={storeOpen} />
 
-      <header className="sticky top-0 z-50 border-b border-line/70 bg-cream/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-line/70 bg-cream/92 backdrop-blur-xl">
         <div className="mx-auto max-w-[1340px] 2xl:max-w-[1600px] px-3 sm:px-6">
-          <div className="flex h-14 items-center gap-2 sm:h-[74px] sm:gap-4">
+          <div className="flex h-14 items-center gap-2 sm:h-[72px] sm:gap-3 lg:gap-4">
             <button
               type="button"
               onClick={openMenu}
-              className="press tap-xl -ml-1 grid shrink-0 place-items-center rounded-full text-ink hover:bg-cream-deep lg:hidden"
+              className="press -ml-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink transition hover:bg-cream-deep lg:hidden"
               aria-label="Open menu"
               aria-expanded={menuOpen}
             >
               <MenuIcon className="h-5 w-5" />
             </button>
 
-            <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2">
+            <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2" aria-label="Fresco home">
               <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-[13px] bg-brand text-lime shadow-[0_6px_16px_-8px_rgba(15,122,77,0.9)] transition group-hover:rotate-3">
                 <LeafIcon className="h-5 w-5" strokeWidth={2} />
               </span>
               <span className="flex flex-col leading-none">
-                <span className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">
+                <span className="font-display text-[23px] font-semibold tracking-[-0.04em] text-ink sm:text-[27px]">
                   fresco
                 </span>
-                <span className="mt-0.5 hidden text-[9px] font-bold uppercase tracking-[0.22em] text-ink-soft sm:block">
+                <span className="mt-0.5 hidden text-[8.5px] font-bold uppercase tracking-[0.25em] text-ink-soft sm:block">
                   green grocer
                 </span>
               </span>
             </Link>
 
-            {/* Phones: search lives in the header row itself — one line, no
-                second storey. Tapping opens the full-screen live search. */}
             <button
               type="button"
               onClick={openSearch}
@@ -114,7 +112,7 @@ export function HeaderClient({
               aria-label="Search groceries"
             >
               <SearchIcon className="h-4 w-4 shrink-0 text-brand" />
-              <span className="truncate text-[12.5px] text-ink-soft/80">Search groceries…</span>
+              <span className="truncate text-[12px] text-ink-soft/80">Search groceries…</span>
             </button>
 
             <button
@@ -159,7 +157,7 @@ export function HeaderClient({
               <button
                 type="button"
                 onClick={openCart}
-                className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-cream hover:bg-brand-deep sm:flex sm:h-11 sm:w-auto sm:items-center sm:gap-2.5 sm:py-0 sm:pr-4 sm:pl-3"
+                className="press flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-ink text-cream transition hover:bg-brand-deep sm:h-11 sm:w-auto sm:pl-3 sm:pr-4"
                 aria-label={
                   count > 0 ? `Open cart, ${count} items, ${formatMoney(subtotal)}` : "Open cart"
                 }

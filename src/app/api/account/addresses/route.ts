@@ -21,7 +21,7 @@ type AddressPayload = {
   isDefault?: boolean;
 };
 
-export function validateAddress(body: AddressPayload) {
+function validateAddress(body: AddressPayload) {
   const errors: Record<string, string> = {};
   const line1 = (body.line1 ?? "").trim();
   const city = (body.city ?? "").trim();

@@ -15,7 +15,7 @@ import { SectionHeading } from "@/components/section-heading";
 import { ClosedAccountNotice } from "@/components/closed-account-notice";
 import { ReturningShopper } from "@/components/home/returning-shopper";
 import { RecentlyViewedRail } from "@/components/recently-viewed-rail";
-import { ArrowRightIcon, BoltIcon, LeafIcon, ShieldIcon, StarIcon, TruckIcon } from "@/components/icons";
+import { ArrowRightIcon, BoltIcon, GiftIcon, LeafIcon, ShieldIcon, StarIcon, TruckIcon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -135,7 +135,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-[1340px] 2xl:max-w-[1600px] px-4 pb-4 pt-4 sm:px-6 sm:pt-5">
         {/* Phones: one swipeable strip of promise chips (~56px tall) instead of a
           300px stack of cards. Tablets/desktop keep the four-up card grid. */}
-        <div className="rail -mx-4 flex scroll-pl-4 items-stretch gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:scroll-pl-0 sm:px-0 lg:grid-cols-4 lg:gap-3">
+        <div className="rail no-scrollbar -mx-4 flex scroll-pl-4 items-stretch gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:scroll-pl-0 sm:px-0 lg:grid-cols-4 lg:gap-3">
           {services.map((service) => (
             <div
               key={service.title}
@@ -191,6 +191,42 @@ export default async function HomePage() {
               </nav>
 
               <NextSlotCard />
+
+              <div className="rounded-2xl border border-line/80 bg-white p-3.5">
+                <p className="flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.13em] text-clay">
+                  <GiftIcon className="h-3.5 w-3.5" /> Welcome gift
+                </p>
+                <p className="mt-1.5 font-display text-[17px] font-semibold leading-tight text-ink">
+                  15% off your holiday cart
+                </p>
+                <p className="mt-1 text-[10px] leading-relaxed text-ink-soft">
+                  Use HARVEST15 on carts over $50. Stacks with free delivery.
+                </p>
+                <Link
+                  href="/offers#coupons"
+                  className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand hover:underline"
+                >
+                  See all coupons <ArrowRightIcon className="h-3 w-3" />
+                </Link>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-line/70 bg-cream-deep/60">
+                <div className="flex h-24 items-end bg-gradient-to-br from-[#dbe9c4] to-[#f3e6c8] p-3">
+                  <span className="text-3xl">🍐</span>
+                </div>
+                <div className="p-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-brand">Seasonal pick</p>
+                  <p className="mt-0.5 text-[11.5px] font-bold leading-tight text-ink">
+                    Comice pears are here for a short window.
+                  </p>
+                  <Link
+                    href="/search?q=fruit"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-brand"
+                  >
+                    Shop seasonal fruit <ArrowRightIcon className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
             </div>
           </aside>
 

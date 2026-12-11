@@ -127,3 +127,22 @@ export function CalendarIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function GiftIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3.5 8h17v4h-17zM5 12v8.5h14V12M12 8v12.5" />
+      <path d="M12 8S10.8 3.5 7.8 3.5A2.25 2.25 0 0 0 7.8 8H12Zm0 0s1.2-4.5 4.2-4.5A2.25 2.25 0 0 1 16.2 8H12Z" />
+    </svg>
+  );
+}
+
+export function RepeatIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M18.5 7.5A7.5 7.5 0 0 0 6 5.2L3.5 8" />
+      <path d="M3.5 3.5V8H8M5.5 16.5A7.5 7.5 0 0 0 18 18.8l2.5-2.8" />
+      <path d="M20.5 20.5V16H16" />
+    </svg>
+  );
+}

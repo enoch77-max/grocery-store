@@ -4,116 +4,151 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Offer } from "@/lib/types";
-import { theme } from "@/components/themes";
-import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, SparkleIcon, TruckIcon } from "@/components/icons";
+
+const previewOfferThemes: Record<string, { panel: string; accent: string }> = {
+  emerald: {
+    panel: "from-[#0c5138] via-[#116845] to-[#1b8055]",
+    accent: "bg-lime text-brand-deep",
+  },
+  amber: {
+    panel: "from-[#8a5310] via-[#a96811] to-[#c08419]",
+    accent: "bg-white text-[#8a5310]",
+  },
+  rose: {
+    panel: "from-[#7d3a3f] via-[#9e4a4c] to-[#b95f55]",
+    accent: "bg-lime text-brand-deep",
+  },
+  indigo: {
+    panel: "from-[#253c5f] via-[#304b73] to-[#3c5c86]",
+    accent: "bg-lime text-brand-deep",
+  },
+  forest: {
+    panel: "from-[#103f2d] via-[#165138] to-[#1d6748]",
+    accent: "bg-lime text-brand-deep",
+  },
+};
 
 export function OfferHero({ offers }: { offers: Offer[] }) {
-  const [index, setIndex] = useState(0);
+  const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const slides = offers.slice(0, 3);
 
   useEffect(() => {
-    if (paused || slides.length < 2) return;
-    const timer = setInterval(() => setIndex((value) => (value + 1) % slides.length), 6500);
+    if (paused || offers.length < 2) return;
+    const timer = setInterval(() => setSlide((value) => (value + 1) % offers.length), 6500);
     return () => clearInterval(timer);
-  }, [paused, slides.length]);
+  }, [paused, offers.length]);
 
-  if (!slides.length) return null;
-  const active = slides[index];
-  const style = theme(active.theme);
+  if (!offers.length) return null;
+  const offer = offers[slide % offers.length];
+  const style = previewOfferThemes[offer.theme] ?? previewOfferThemes.emerald;
 
   return (
     <section
-      className={`relative overflow-hidden rounded-[26px] ${style.panel} shadow-[0_24px_60px_-40px_rgba(19,38,29,0.9)]`}
+      className="relative min-h-[330px] overflow-hidden rounded-[26px] bg-ink sm:min-h-[370px] lg:min-h-[410px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
       aria-roledescription="carousel"
-      aria-label="Featured offers"
+      aria-label="Seasonal offers"
     >
-      <div className="relative flex min-h-[236px] flex-col justify-between p-4 sm:min-h-[330px] sm:p-7">
-        <div
-          className={`pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-gradient-to-br ${style.glow} blur-2xl`}
+      {offers.map((item, index) => (
+        <Image
+          key={item.slug}
+          src={item.imageUrl ?? "/images/produce.jpg"}
+          alt={index === slide ? item.title : ""}
+          fill
+          sizes="(max-width: 1024px) 100vw, 820px"
+          priority={index === 0}
+          aria-hidden={index !== slide}
+          className={`object-cover transition-opacity duration-700 ${
+            index === slide ? "opacity-100" : "opacity-0"
+          }`}
         />
-        {active.imageUrl ? (
-          <div className="pointer-events-none absolute -bottom-6 -right-6 z-0 h-[150px] w-[150px] overflow-hidden rounded-full border-[6px] border-white/15 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] sm:h-[250px] sm:w-[250px]">
-            <Image
-              src={active.imageUrl}
-              alt=""
-              fill
-              sizes="(max-width: 640px) 150px, 250px"
-              className="object-cover"
-            />
-          </div>
-        ) : null}
+      ))}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#08241a]/92 via-[#08241a]/72 to-[#08241a]/10" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#08241a]/65 via-transparent to-transparent" />
 
-        <div className="relative z-10 w-full">
+      <div className="relative z-10 flex h-full min-h-[330px] flex-col justify-between p-5 sm:min-h-[370px] sm:p-7 lg:min-h-[410px] lg:p-8">
+        <div className="flex items-start justify-between gap-3">
           <span
-            className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.09em] sm:text-[10px] sm:tracking-[0.12em] ${style.badge}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.12em] ${style.accent}`}
           >
-            <span className="text-[12px]">{active.emoji}</span> {active.eyebrow}
+            <SparkleIcon className="h-3 w-3" /> {offer.badge}
           </span>
-          <div className="max-w-[66%] sm:max-w-[58%]">
-            <h2 aria-live="polite" className="mt-2.5 font-display text-[24px] font-semibold leading-[1.05] tracking-[-0.02em] sm:mt-3 sm:text-[40px] sm:leading-[1.03]">
-              {active.title}
-            </h2>
-            <p className="mt-2 hidden max-w-[300px] text-[12.5px] leading-relaxed opacity-85 sm:block">
-              {active.subtitle}
-            </p>
-          </div>
-          <span
-            className={`mt-3 inline-flex max-w-full items-center gap-1.5 rounded-2xl px-4 py-2.5 text-center text-[11.5px] font-bold leading-snug text-balance shadow-sm sm:mt-4 sm:rounded-full sm:text-[12px] ${style.cta}`}
-          >
-            {active.ctaLabel}
-            <ArrowRightIcon className="h-3.5 w-3.5 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1.5 text-[9.5px] font-semibold text-cream backdrop-blur">
+            <span className="h-1.5 w-1.5 rounded-full bg-lime" /> Live now
           </span>
         </div>
 
-        <div className="relative z-30 mt-4 flex items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            {slides.map((offer, slideIndex) => (
+        <div key={offer.slug} className="max-w-[440px] animate-fade-up">
+          <p className="text-[9.5px] font-extrabold uppercase tracking-[0.17em] text-lime">
+            {offer.eyebrow}
+          </p>
+          <h1
+            aria-live="polite"
+            className="mt-2 font-display text-[30px] font-semibold leading-[1.02] tracking-[-0.03em] text-cream text-shadow-hero sm:text-[38px] lg:text-[44px]"
+          >
+            {offer.title}
+          </h1>
+          <p className="mt-2.5 max-w-[390px] text-[11.5px] leading-relaxed text-cream/80 sm:text-[12.5px]">
+            {offer.subtitle}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Link
+              href={offer.href ?? "/offers"}
+              className="press relative z-30 inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-[12px] font-extrabold text-brand-deep transition hover:bg-cream"
+            >
+              {offer.ctaLabel} <ArrowRightIcon className="h-3.5 w-3.5" />
+            </Link>
+            <span className="hidden items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-[10px] font-bold text-cream backdrop-blur sm:inline-flex">
+              <TruckIcon className="h-3.5 w-3.5 text-lime" /> 30-min delivery
+            </span>
+          </div>
+        </div>
+
+        <div className="relative z-30 mt-6 flex items-center justify-between">
+          <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose offer">
+            {offers.map((item, index) => (
               <button
-                key={offer.slug}
+                key={item.slug}
                 type="button"
-                onClick={() => setIndex(slideIndex)}
-                aria-label={`Show offer ${slideIndex + 1}`}
+                role="tab"
+                aria-selected={index === slide}
+                aria-label={`Show offer ${index + 1}: ${item.title}`}
+                onClick={() => setSlide(index)}
                 className={`h-1.5 rounded-full transition-all ${
-                  slideIndex === index
-                    ? "w-7 bg-current opacity-90"
-                    : "w-1.5 bg-current opacity-35 hover:opacity-60"
+                  index === slide ? "w-6 bg-lime" : "w-1.5 bg-cream/40 hover:bg-cream/70"
                 }`}
               />
             ))}
           </div>
-          <span className="ml-auto hidden min-w-0 truncate rounded-lg border border-current/20 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] opacity-70 sm:block">
-            {active.badge}
-          </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setSlide((value) => (value - 1 + offers.length) % offers.length)}
+              className="press grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/10 text-cream backdrop-blur transition hover:bg-white/20"
               aria-label="Previous offer"
-              onClick={() => setIndex((value) => (value - 1 + slides.length) % slides.length)}
-              className="press grid h-8 w-8 place-items-center rounded-full border border-current/25 bg-white/15 hover:bg-white/30"
             >
-              <ChevronLeftIcon className="h-3.5 w-3.5" />
+              <ChevronLeftIcon className="h-4 w-4" />
             </button>
             <button
               type="button"
+              onClick={() => setSlide((value) => (value + 1) % offers.length)}
+              className="press grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/10 text-cream backdrop-blur transition hover:bg-white/20"
               aria-label="Next offer"
-              onClick={() => setIndex((value) => (value + 1) % slides.length)}
-              className="press grid h-8 w-8 place-items-center rounded-full border border-current/25 bg-white/15 hover:bg-white/30"
             >
-              <ChevronRightIcon className="h-3.5 w-3.5" />
+              <ChevronRightIcon className="h-4 w-4" />
             </button>
           </div>
         </div>
 
         <Link
-          href={active.href}
+          href={offer.href ?? "/offers"}
           tabIndex={-1}
           className="absolute inset-0 z-10 rounded-[26px]"
-          aria-label={`${active.title} — ${active.ctaLabel}`}
+          aria-label={`${offer.title} — ${offer.ctaLabel}`}
         />
       </div>
     </section>
@@ -121,38 +156,34 @@ export function OfferHero({ offers }: { offers: Offer[] }) {
 }
 
 export function MiniOfferCard({ offer }: { offer: Offer }) {
-  const style = theme(offer.theme);
+  const style = previewOfferThemes[offer.theme] ?? previewOfferThemes.indigo;
   return (
     <Link
-      href={offer.href}
-      className={`press group relative flex flex-1 items-center overflow-hidden rounded-[22px] ${style.panel} p-4 shadow-[0_16px_40px_-32px_rgba(19,38,29,0.8)] hover:shadow-lift`}
+      href={offer.href ?? "/offers"}
+      className={`press group relative flex min-h-[150px] overflow-hidden rounded-[22px] bg-gradient-to-br ${style.panel} p-4 transition hover:-translate-y-0.5 hover:shadow-lift lg:min-h-0 lg:flex-1`}
     >
-      <div className="relative z-10 max-w-[68%]">
-        <span
-          className={`inline-block max-w-full whitespace-nowrap text-[9px] font-extrabold uppercase tracking-[0.1em] sm:text-[9.5px] sm:tracking-[0.13em] ${style.eyebrow}`}
-        >
+      {offer.imageUrl ? (
+        <Image
+          src={offer.imageUrl}
+          alt=""
+          width={360}
+          height={360}
+          className="absolute inset-y-0 right-0 h-full w-[46%] object-cover opacity-90 transition duration-700 group-hover:scale-105"
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0a2319]/80 via-[#0a2319]/35 to-transparent" />
+      <div className="relative z-10 flex max-w-[72%] flex-col">
+        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[8.5px] font-extrabold uppercase tracking-[0.1em] text-cream backdrop-blur">
           {offer.badge}
         </span>
-        <h3 className="mt-1 font-display text-[19px] font-semibold leading-[1.08]">{offer.title}</h3>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-snug opacity-80">{offer.subtitle}</p>
-        <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold">
-          {offer.ctaLabel}
-          <ArrowRightIcon className="h-3 w-3 transition group-hover:translate-x-0.5" />
+        <h3 className="mt-2 font-display text-[18px] font-semibold leading-[1.08] text-cream">
+          {offer.title}
+        </h3>
+        <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-cream/75">{offer.subtitle}</p>
+        <span className="mt-auto inline-flex items-center gap-1 pt-2 text-[10px] font-extrabold text-lime">
+          {offer.ctaLabel} <ArrowRightIcon className="h-3 w-3 transition group-hover:translate-x-0.5" />
         </span>
       </div>
-      {offer.imageUrl ? (
-        <div className="absolute -bottom-8 -right-8 h-[112px] w-[112px] overflow-hidden rounded-full border-4 border-white/20">
-<Image
-            src={offer.imageUrl}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 120px, 250px"
-            className="h-full w-full object-cover"
-          />
-        </div>
-      ) : (
-        <span className="absolute -right-1 bottom-1 text-[64px] opacity-25">{offer.emoji}</span>
-      )}
     </Link>
   );
 }
