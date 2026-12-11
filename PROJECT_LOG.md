@@ -15,6 +15,18 @@ A complete, modern online grocery shopping platform with customer account contro
 
 ## Update & Commit History
 
+### [ea118d8] — 2026-12-11 14:22:00 (+03:00)
+- **Archive Source**: `grocery-store.zip` (Ported from Arena AI `src/preview/` into Next.js App Router)
+- **Author**: `enoch77-max`
+- **Type**: Customer Account Hub & Grocery Rhythm (Recurring Studio) UI Upgrade
+- **Summary**:
+  - **Ported Preview Changes into Live Next.js App**: Extracted the new Account Hub and Grocery Rhythm studio from the Arena preview wrapper and integrated them directly with the live Next.js + PostgreSQL endpoints and hooks.
+  - **Redesigned Account Shell & Overview (`src/components/account-shell.tsx`, `src/app/account/page.tsx`)**:
+    - Replaced emoji nav icons with SVG icons, renamed Repeating to **Grocery rhythm**, and added a **Shop groceries** shortcut in the account header.
+    - Added a 4-card overview summary strip (`Active orders`, `Active plans`, `Saved products`, `Saved places`), side-by-side **Latest / Active delivery** and **Next grocery plan** action cards with item thumbnails, quick Track/Receipt/Reorder actions, and recent orders.
+  - **Grocery Rhythm Recurring Studio (`src/app/account/recurring/page.tsx`, `new/page.tsx`, `list-form.tsx`)**:
+    - Added the highlighted **Next planned delivery** banner card, a **Start from a bundle** 3-card quick-starter section (`?name=` prefill on `/account/recurring/new`), and updated copy/reassurance messaging.
+
 ### [b1cf81c] — 2026-12-04 23:42:32 (+03:00)
 - **Archive Source**: `grocery-app.zip` (Security hardening, Admin Promos/Customers & Seasonal Release)
 - **Author**: `enoch77-max`
